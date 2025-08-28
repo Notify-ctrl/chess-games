@@ -6,6 +6,8 @@ import QtQuick.Layouts
 import Fk
 import Fk.Components.Common
 import Fk.Widgets as W
+import Fk.Components.GameCommon as Game
+import "XiangqiLogic.js" as Logic
 
 // TODO 现在还用不了这个
 // import Fk.Components.Chess.Xiangqi
@@ -15,13 +17,67 @@ W.PageBase {
   id: roomScene
 
   property bool inMyTurn: false
+  property var selectedPiece: null
+
+  function convertPos(bX, bY) {
+    return [50 * bX, 50 * bY];
+  }
+
+  function moveTo(piece, bX, bY) {
+    const [x, y] = convertPos(bX, bY);
+    piece.x = x;
+    piece.y = y;
+    piece.boardX = bX;
+    piece.boardY = bY;
+  }
 
   Image {
+    id: board
     source: Cpp.path + "/packages/chess-games/image/xiangqi/board.svg"
     width: 451
     height: 501
     anchors.centerIn: parent
     fillMode: Image.PreserveAspectFit
+
+    // 定义棋盘上的90个交叉点
+    Repeater {
+      model: 90
+      Rectangle {
+        id: gridPoint
+        color: "transparent"
+        width: 50; height: 50; //radius: 100; // 20, 15; 10, 20
+        x: (index % 9) * 50
+        y: Math.floor(index / 9) * 50
+
+        Game.InvisibleItemArea {
+          id: area
+          anchors.fill: parent
+          scene: roomScene
+          Rectangle {
+            width: 25; height: 25; radius: 100;
+            anchors.centerIn: parent
+            color: "transparent"
+            MouseArea {
+              anchors.fill: parent
+              onClicked: {
+                if (selectedPiece) { // TODO: Remove
+                  selectedPiece.x = gridPoint.x // - (selectedPiece.width / 2) + gridPoint.width / 2
+                  selectedPiece.y = gridPoint.y // - (selectedPiece.height / 2) + gridPoint.height / 2
+                  selectedPiece.boardX = gridPoint.y / 50
+                  selectedPiece.boardY = gridPoint.x / 50
+                  selectedPiece = null // 取消选中状态
+                }
+              }
+              cursorShape: {
+                if (selectedPiece && Logic.CanMoveTo(selectedPiece.id, gridPoint.x / 50, gridPoint.y / 50)) {
+                  Qt.PointingHandCursor
+                }
+              }
+            }
+          }
+        }
+      }
+    }
   }
 
   Item {
@@ -289,8 +345,55 @@ W.PageBase {
     Cpp.notifyServer("RefreshRoomList", "");
     Config.saveConf();
   }
+  
+  function getPhoto(id) {
+    return Logic.getPhoto(id);
+  }
+
+  function selectPiece(piece) {
+    if (!piece.selectable) return;
+    if (selectedPiece === piece) {
+      selectedPiece = null; // 取消选中
+    } else {
+      selectedPiece = piece; // 选中当前棋子
+    }
+  }
+  
+  // 根据玩家座位转换棋盘坐标
+  function convertOrientation(position) {
+    if (Self.seatNumber === 2) return position;
+    return [10 - position[0], 9 - position[1]];
+  }
+
+  function setXiangqiBoard(value) {
+    for (var v of value) {
+      if (v[2] === 0) continue; // 空位置
+      const [bX, bY] = convertOrientation([v[0], v[1]]);
+      const [x, y] = [(bX - 2) * 50, bY * 50];
+      const component = Qt.createComponent("../../Components/Chess/Xiangqi/Piece.qml");
+      const piece = component.createObject(board, {
+        "name": Logic.XiangqiPieces[v[2]],
+        "id": v[2],
+        "boardX": bX,
+        "boardY": bY,
+        "x": x,
+        "y": y,
+      });
+      piece.selectable = true; // (Self.seatNumber === 1 && piece.id > 0) || (Self.seatNumber === 2 && piece.id < 0); //TODO: 没有seat?
+      piece.clicked.connect(selectPiece);
+    }
+  }
+
+  function setBanner(sender, data) {
+    const mark = data[0];
+    const value = data[1];
+    if (mark === "@XiangqiBoard") {
+      setXiangqiBoard(value);
+    }
+  }
 
   Component.onCompleted: {
     addCallback(Command.EnterLobby, enterLobby);
+    addCallback(Command.SetBanner, setBanner);
   }
 }
