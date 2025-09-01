@@ -355,6 +355,9 @@ W.PageBase {
     if (selectedPiece === piece) {
       selectedPiece = null; // 取消选中
     } else {
+      if (selectedPiece) {
+        selectedPiece.selected = false;
+      }
       selectedPiece = piece; // 选中当前棋子
     }
   }
@@ -373,7 +376,7 @@ W.PageBase {
       const component = Qt.createComponent("../../Components/Chess/Xiangqi/Piece.qml");
       const piece = component.createObject(board, {
         "name": Logic.XiangqiPieces[v[2]],
-        "id": v[2],
+        "pieceId": v[2],
         "boardX": bX,
         "boardY": bY,
         "x": x,

@@ -90,88 +90,89 @@ local round = function(room)
   end
 end
 
+local rR1 = 1
+local rN1 = 2
+local rB1 = 3
+local rA1 = 4
+local rK  = 5
+local rA2 = 6
+local rB2 = 7
+local rN2 = 8
+local rR2 = 9
+local rC1 = 10
+local rC2 = 11
+local rP1 = 12
+local rP2 = 13
+local rP3 = 14
+local rP4 = 15
+local rP5 = 16
+
+local bR1 = -1
+local bN1 = -2
+local bB1 = -3
+local bA1 = -4
+local bK  = -5
+local bA2 = -6
+local bB2 = -7
+local bN2 = -8
+local bR2 = -9
+local bC1 = -10
+local bC2 = -11
+local bP1 = -12
+local bP2 = -13
+local bP3 = -14
+local bP4 = -15
+local bP5 = -16
+
+local Pieces = {
+  [1]= "red_rook",
+  [2]= "red_knight",
+  [3]= "red_bishop",
+  [4]= "red_advisor",
+  [5]= "red_king",
+  [6]= "red_advisor",
+  [7]= "red_bishop",
+  [8]= "red_knight",
+  [9]= "red_rook",
+  [10]= "red_cannon",
+  [11]= "red_cannon",
+  [12]= "red_pawn",
+  [13]= "red_pawn",
+  [14]= "red_pawn",
+  [15]= "red_pawn",
+  [16]= "red_pawn",
+  [-1]= "black_rook",
+  [-2]= "black_knight",
+  [-3]= "black_bishop",
+  [-4]= "black_advisor",
+  [-5]= "black_king",
+  [-6]= "black_advisor",
+  [-7]= "black_bishop",
+  [-8]= "black_knight",
+  [-9]= "black_rook",
+  [-10]= "black_cannon",
+  [-11]= "black_cannon",
+  [-12]= "black_pawn",
+  [-13]= "black_pawn",
+  [-14]= "black_pawn",
+  [-15]= "black_pawn",
+  [-16]= "black_pawn",
+}
+
 ---@param room Room
 local game = function(room)
-  room:setBanner("@XiangqiBoard", { -- 列，行，棋子
-    {0, 0, 1},
-    {1, 0, 2},
-    {2, 0, 3},
-    {3, 0, 4},
-    {4, 0, 5},
-    {5, 0, 6},
-    {6, 0, 7},
-    {7, 0, 8},
-    {8, 0, 9},
-
-    {0, 1, 0},
-    {1, 1, 0},
-    {2, 1, 0},
-    {3, 1, 0},
-    {4, 1, 0},
-    {5, 1, 0},
-    {6, 1, 0},
-    {7, 1, 0},
-    {8, 1, 0},
-
-    {0, 2, 0},
-    {1, 2, 10},
-    {2, 2, 0},
-    {3, 2, 0},
-    {4, 2, 0},
-    {5, 2, 0},
-    {6, 2, 0},
-    {7, 2, 11},
-    {8, 2, 0},
-
-    {0, 3, 12},
-    {1, 3, 0},
-    {2, 3, 13},
-    {3, 3, 0},
-    {4, 3, 14},
-    {5, 3, 0},
-    {6, 3, 15},
-    {7, 3, 0},
-    {8, 3, 16},
-
-    {0, 9, -1},
-    {1, 9, -2},
-    {2, 9, -3},
-    {3, 9, -4},
-    {4, 9, -5},
-    {5, 9, -6},
-    {6, 9, -7},
-    {7, 9, -8},
-    {8, 9, -9},
-
-    {0, 8, 0},
-    {1, 8, 0},
-    {2, 8, 0},
-    {3, 8, 0},
-    {4, 8, 0},
-    {5, 8, 0},
-    {6, 8, 0},
-    {7, 8, 0},
-    {8, 8, 0},
-
-    {0, 7, 0},
-    {1, 7, -10},
-    {2, 7, 0},
-    {3, 7, 0},
-    {4, 7, 0},
-    {5, 7, 0},
-    {6, 7, 0},
-    {7, 7, -11},
-    {8, 7, 0},
-
-    {0, 6, -12},
-    {1, 6, 0},
-    {2, 6, -13},
-    {3, 6, 0},
-    {4, 6, -14},
-    {5, 6, 0},
-    {6, 6, -15},
-    {7, 6, 0},
-    {8, 6, -16},
+  room:setBanner("@XiangqiBoard", {
+    { bR1, bN1, bB1, bA1,  bK, bA2, bB2, bN2, bR2 },
+    {   0,   0,   0,   0,   0,   0,   0,   0,   0 },
+    {   0, bC1,   0,   0,   0,   0,   0, bC2,   0 },
+    { bP1,   0, bP2,   0, bP3,   0, bP4,   0, bP5 },
+    {   0,   0,   0,   0,   0,   0,   0,   0,   0 },
+    ---------- 楚 河 -------------- 汉 界 ----------
+    {   0,   0,   0,   0,   0,   0,   0,   0,   0 },
+    { rP1,   0, rP2,   0, rP3,   0, rP4,   0, rP5 },
+    {   0, rC1,   0,   0,   0,   0,   0, rC2,   0 },
+    {   0,   0,   0,   0,   0,   0,   0,   0,   0 },
+    { rR1, rN1, rB1, rA1,  rK, rA2, rB2, rN2, rR2 },
   })
   -- return false
   -- while true do round(room) end
@@ -182,12 +183,9 @@ local logic = function()
   local xiangqi = GameLogic:subclass("XiangqiLogic")
 
   function xiangqi:run()
-    local room = self.room
-    room.timeout = 120
-    self.room.game_started = true
-    room:doBroadcastNotify("StartGame", "")
     self:action()
   end
+
   function xiangqi:action()
     game(self.room)
   end
@@ -199,12 +197,9 @@ local mode = fk.CreateGameMode {
   name = "xiangqi",
   minPlayer = 2,
   maxPlayer = 2,
-  logic = logic,
+  -- logic = logic,
 }
-
-mode:setRoomPage {
-  url = "packages/chess-games/Fk/Pages/Chess/Xiangqi.qml",
-}
+mode.game_name = "xiangqi"
 
 Fk:loadTranslationTable {
   ["xiangqi"] = "象棋",

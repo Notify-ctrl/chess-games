@@ -4,19 +4,36 @@ import Fk
 import Fk.Components.GameCommon as Game
 
 Game.BasicItem {
-  property int id // TODO: ?
+  id: root
+
+  property int pieceId
   property string name
   property int boardX
   property int boardY
-  property bool selectable: true
+
+  selectable: true
 
   width: 50
   height: 50
 
   Image {
+    id: img
     source: Cpp.path + "/packages/chess-games/image/xiangqi/" + name +".svg"
-    anchors.fill: parent
-    sourceSize: Qt.size(50, 50)
+    sourceSize: Qt.size(200, 200)
+    width: 54; height: 54
+    anchors.centerIn: parent
+    visible: false
   }
 
+  ColorOverlay {
+    anchors.fill: img
+    source: img
+    color: root.selectable ? "transparent" : "#5A000000"
+  }
+
+  Image {
+    source: Cpp.path + "/packages/chess-games/image/xiangqi/marker.svg"
+    visible: root.selected
+    anchors.fill: parent
+  }
 }

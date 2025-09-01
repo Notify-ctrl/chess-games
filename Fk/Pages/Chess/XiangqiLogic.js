@@ -1,7 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-let callbacks={}
-
 function CanMoveTo(piece, bX, bY) {
   return true;
 }
@@ -39,14 +37,4 @@ const XiangqiPieces = {
   [-14]: "black_pawn",
   [-15]: "black_pawn",
   [-16]: "black_pawn",
-}
-
-callbacks["StartGame"] = (sender, jsonData) => {
-  roomScene.isStarted = true;
-
-  for (let i = 0; i < photoModel.count; i++) {
-    const item = photoModel.get(i);
-    item.ready = false;
-    item.general = "";
-  }
 }
