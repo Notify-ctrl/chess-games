@@ -8,12 +8,29 @@ Client:include(Fk.Base.ClientMixin)
 function Client:initialize(_client)
   RoomBase.initialize(self)
   self:initClientMixin(_client)
+
+  self:addCallback("Xiangqi.SyncBoard", self.syncBoard, true)
+  self:addCallback("Xiangqi.MovePieceTo", self.handleMovePieceTo, true)
+  self:addCallback("Xiangqi.PlayChess", self.playChess, true)
 end
 
 function Client:toJsonObject()
   local o = RoomBase.toJsonObject(self)
   o.you = Self.id
   return o
+end
+
+function Client:syncBoard(data)
+  self.board = data
+end
+
+function Client:handleMovePieceTo(data)
+  local pieceId, fromX, fromY, x, y = data[1], data[2], data[3], data[4], data[5]
+  self:movePieceTo(pieceId, fromX, fromY, x, y)
+end
+
+function Client:playChess(data)
+  self:setupRequestHandler(Self, "Xiangqi.PlayChess", data)
 end
 
 return Client

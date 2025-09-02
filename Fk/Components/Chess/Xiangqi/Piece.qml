@@ -8,8 +8,8 @@ Game.BasicItem {
 
   property int pieceId
   property string name
-  property int boardX
-  property int boardY
+  property int xPos
+  property int yPos
 
   selectable: true
 
@@ -18,18 +18,20 @@ Game.BasicItem {
 
   Image {
     id: img
-    source: Cpp.path + "/packages/chess-games/image/xiangqi/" + name +".svg"
+    source: `${Cpp.path}/packages/chess-games/image/xiangqi/${pieceId < 0 ? "black" : "red"}_${name}.svg`
     sourceSize: Qt.size(200, 200)
     width: 54; height: 54
     anchors.centerIn: parent
-    visible: false
+    // visible: false
   }
 
+  /*
   ColorOverlay {
     anchors.fill: img
     source: img
     color: root.selectable ? "transparent" : "#5A000000"
   }
+  */
 
   Image {
     source: Cpp.path + "/packages/chess-games/image/xiangqi/marker.svg"

@@ -3,11 +3,20 @@
 local RoomBase = Fk.Base.RoomBase:subclass("Xiangqi.RoomBase")
 
 local Xq = require "packages.chess-games.xiangqi"
+local ReqPlayChess = require "packages.chess-games.xiangqi.core.handler.playchess"
 
 function RoomBase:initialize()
   Fk.Base.RoomBase.initialize(self)
 
   self.board = Xq:createBoard()
+  self:addRequestHandler("Xiangqi.PlayChess", ReqPlayChess)
+end
+
+function RoomBase:movePieceTo(pieceId, fromX, fromY, x, y)
+  local id = self.board[fromY][fromX]
+  if id ~= pieceId then return end
+  self.board[fromY][fromX] = 0
+  self.board[y][x] = pieceId
 end
 
 function RoomBase:toJsonObject()
@@ -19,7 +28,6 @@ end
 function RoomBase:loadJsonObject(o)
   Fk.Base.RoomBase.loadJsonObject(self, o)
   self.board = o.board
-  Xq:updatePieceXY(o.board)
 end
 
 return RoomBase

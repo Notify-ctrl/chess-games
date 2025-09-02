@@ -2,12 +2,19 @@ local Piece = require "packages.chess-games.xiangqi.core.piece"
 
 local Knight = Piece:subclass("Xiangqi.Knight")
 
+function Knight:initialize(id)
+  Piece.initialize(self, id)
+  self.name = 'knight'
+end
+
 ---@param board integer[][]
+---@param fromX integer
+---@param fromY integer
 ---@param x integer
 ---@param y integer
-function Knight:canMoveTo(board, x, y)
-  local dx = x - self.xPos
-  local dy = y - self.yPos
+function Knight:canMoveTo(board, fromX, fromY, x, y)
+  local dx = x - fromX
+  local dy = y - fromY
 
   -- 马必须走“日”字：(|dx|, |dy|) = (2,1) 或 (1,2)
   if not ((math.abs(dx) == 2 and math.abs(dy) == 1) or
@@ -18,15 +25,15 @@ function Knight:canMoveTo(board, x, y)
   -- 检查蹩马腿
   if math.abs(dx) == 2 then
     -- 横向走2，检查横向相邻格是否有子
-    local legX = self.xPos + dx // 2  -- 中间那一格
-    local legY = self.yPos
+    local legX = fromX + dx // 2  -- 中间那一格
+    local legY = fromY
     if board[legY][legX] ~= 0 then
       return false
     end
   else
     -- 纵向走2，检查纵向相邻格是否有子
-    local legX = self.xPos
-    local legY = self.yPos + dy // 2
+    local legX = fromX
+    local legY = fromY + dy // 2
     if board[legY][legX] ~= 0 then
       return false
     end

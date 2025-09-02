@@ -2,12 +2,19 @@ local Piece = require "packages.chess-games.xiangqi.core.piece"
 
 local Bishop = Piece:subclass("Xiangqi.Bishop")
 
+function Bishop:initialize(id)
+  Piece.initialize(self, id)
+  self.name = 'bishop'
+end
+
 ---@param board integer[][]
+---@param fromX integer
+---@param fromY integer
 ---@param x integer
 ---@param y integer
-function Bishop:canMoveTo(board, x, y)
-  local dx = x - self.xPos
-  local dy = y - self.yPos
+function Bishop:canMoveTo(board, fromX, fromY, x, y)
+  local dx = x - fromX
+  local dy = y - fromY
 
   -- 必须是斜走两格
   if math.abs(dx) ~= 2 or math.abs(dy) ~= 2 then
@@ -15,8 +22,8 @@ function Bishop:canMoveTo(board, x, y)
   end
 
   -- 塞象眼：中间格不能有子
-  local eyeX = self.xPos + dx // 2
-  local eyeY = self.yPos + dy // 2
+  local eyeX = fromX + dx // 2
+  local eyeY = fromY + dy // 2
   if board[eyeY][eyeX] ~= 0 then
     return false
   end

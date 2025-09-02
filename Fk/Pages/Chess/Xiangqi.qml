@@ -18,6 +18,7 @@ W.PageBase {
 
   property bool inMyTurn: false
   property var selectedPiece: null
+  property var pieces: ({})
 
   function convertPos(bX, bY) {
     return [50 * bX, 50 * bY];
@@ -41,39 +42,34 @@ W.PageBase {
 
     // 定义棋盘上的90个交叉点
     Repeater {
+      id: gridPoints
       model: 90
       Rectangle {
-        id: gridPoint
         color: "transparent"
         width: 50; height: 50; //radius: 100; // 20, 15; 10, 20
         x: (index % 9) * 50
         y: Math.floor(index / 9) * 50
+        z: 5
+        property int xPos: index % 9
+        property int yPos: Math.floor(index / 9)
+        property bool enabled: false
 
-        Game.InvisibleItemArea {
-          id: area
-          anchors.fill: parent
-          scene: roomScene
-          Rectangle {
-            width: 25; height: 25; radius: 100;
-            anchors.centerIn: parent
-            color: "transparent"
-            MouseArea {
-              anchors.fill: parent
-              onClicked: {
-                if (selectedPiece) { // TODO: Remove
-                  selectedPiece.x = gridPoint.x // - (selectedPiece.width / 2) + gridPoint.width / 2
-                  selectedPiece.y = gridPoint.y // - (selectedPiece.height / 2) + gridPoint.height / 2
-                  selectedPiece.boardX = gridPoint.y / 50
-                  selectedPiece.boardY = gridPoint.x / 50
-                  selectedPiece = null // 取消选中状态
-                }
-              }
-              cursorShape: {
-                if (selectedPiece && Logic.CanMoveTo(selectedPiece.id, gridPoint.x / 50, gridPoint.y / 50)) {
-                  Qt.PointingHandCursor
-                }
-              }
-            }
+        Rectangle {
+          width: 16
+          height: 16
+          radius: 8
+          color: "red"
+          anchors.centerIn: parent
+          visible: parent.enabled
+        }
+
+        W.TapHandler {
+          enabled: parent.enabled
+          onTapped: {
+            const luaPosId = (yPos + 1) * 10 + (xPos + 1)
+            Lua.call("UpdateRequestUI", "Xiangqi.PointItem", luaPosId, "click", {
+              selected: true,
+            } );
           }
         }
       }
@@ -351,15 +347,9 @@ W.PageBase {
   }
 
   function selectPiece(piece) {
-    if (!piece.selectable) return;
-    if (selectedPiece === piece) {
-      selectedPiece = null; // 取消选中
-    } else {
-      if (selectedPiece) {
-        selectedPiece.selected = false;
-      }
-      selectedPiece = piece; // 选中当前棋子
-    }
+    Lua.call("UpdateRequestUI", "Xiangqi.PieceItem", piece.pieceId, "click", {
+      selected: piece.selected,
+    } );
   }
   
   // 根据玩家座位转换棋盘坐标
@@ -368,35 +358,108 @@ W.PageBase {
     return [10 - position[0], 9 - position[1]];
   }
 
-  function setXiangqiBoard(value) {
-    for (var v of value) {
-      if (v[2] === 0) continue; // 空位置
-      const [bX, bY] = convertOrientation([v[0], v[1]]);
-      const [x, y] = [(bX - 2) * 50, bY * 50];
-      const component = Qt.createComponent("../../Components/Chess/Xiangqi/Piece.qml");
-      const piece = component.createObject(board, {
-        "name": Logic.XiangqiPieces[v[2]],
-        "pieceId": v[2],
-        "boardX": bX,
-        "boardY": bY,
-        "x": x,
-        "y": y,
-      });
-      piece.selectable = true; // (Self.seatNumber === 1 && piece.id > 0) || (Self.seatNumber === 2 && piece.id < 0); //TODO: 没有seat?
-      piece.clicked.connect(selectPiece);
+  function applyChange(sender, uiUpdate) {
+    uiUpdate["Xiangqi.PieceItem"]?.forEach(pdata => {
+      const piece = pieces[pdata.id];
+      piece.selectable = pdata.enabled;
+      piece.selected = pdata.selected;
+    });
+
+    uiUpdate["_delete"]?.forEach(dat => {
+      if (dat.type == "Xiangqi.PointItem") {
+        const id = dat.id;
+        const x = id % 10;
+        const y = Math.floor(id / 10);
+        const gridIdx = (y - 1) * 9 + (x - 1);
+        const item = gridPoints.itemAt(gridIdx);
+        item.enabled = false;
+      }
+    });
+    uiUpdate["_new"]?.forEach(dat => {
+      if (dat.type === "Xiangqi.PointItem") {
+        const id = dat.data.id;
+        const x = id % 10;
+        const y = Math.floor(id / 10);
+        const gridIdx = (y - 1) * 9 + (x - 1);
+        const item = gridPoints.itemAt(gridIdx);
+        item.enabled = true;
+      }
+    });
+  }
+
+  function syncBoard(sender, data) {
+    const component = Qt.createComponent("../../Components/Chess/Xiangqi/Piece.qml");
+    for (const id in pieces) {
+      pieces[id].destroy();
+      delete pieces[id];
+    }
+    pieces = {};
+
+    for (let y = 0; y < 10; y++) {
+      const xArr = data[y];
+      for (let x = 0; x < 9; x++) {
+        const id = data[y][x];
+        if (id === 0) continue;
+
+        const [xAxis, yAxis] = [x * 50, y * 50];
+        const piece = component.createObject(board, {
+          name: Lua.evaluate(`(function()
+            local Xq = require "packages.chess-games.xiangqi"
+            return Xq:getPieceById(${id}).name
+          end)()`),
+          pieceId: id,
+          xPos: x,
+          yPos: y,
+          x: xAxis,
+          y: yAxis,
+        });
+        piece.selectable = false;
+        piece.clicked.connect(selectPiece);
+        pieces[id] = piece;
+      }
     }
   }
 
-  function setBanner(sender, data) {
-    const mark = data[0];
-    const value = data[1];
-    if (mark === "@XiangqiBoard") {
-      setXiangqiBoard(value);
+  function playChess(sender, data) {
+    // TODO
+  }
+
+  function replyToServer(sender, data) {
+    ClientInstance.replyToServer("", data);
+    roomScene.state = "notactive";
+  }
+
+  function movePieceTo(sender, data) {
+    const [ pieceId, fromX, fromY, x, y ] = data;
+    const piece = pieces[pieceId];
+    const [xAxis, yAxis] = convertPos(x - 1, y - 1);
+    for (const id in pieces) {
+      if (id === pieceId) continue;
+      const p = pieces[id];
+      if (p.xPos === x - 1 && p.yPos === y - 1) {
+        p.origOpacity = 0;
+        p.origX = -50;
+        p.origY = -50;
+        p.destroyOnStop();
+        p.goBack(true);
+      }
     }
+
+    piece.xPos = x - 1;
+    piece.yPos = y - 1;
+    piece.origX = xAxis;
+    piece.origY = yAxis;
+    piece.goBack(true);
   }
 
   Component.onCompleted: {
     addCallback(Command.EnterLobby, enterLobby);
-    addCallback(Command.SetBanner, setBanner);
+
+    addCallback("Xiangqi.SyncBoard", syncBoard);
+    addCallback("Xiangqi.PlayChess", playChess);
+    addCallback("Xiangqi.MovePieceTo", movePieceTo);
+    addCallback(Command.UpdateRequestUI, applyChange);
+    addCallback(Command.ReplyToServer, replyToServer);
+    // addCallback(Command.SetBanner, setBanner);
   }
 }

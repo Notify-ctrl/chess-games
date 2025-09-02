@@ -98,20 +98,6 @@ function Engine:getPieceById(id)
   return self.pieces[id]
 end
 
----@param board integer[][]
-function Engine:updatePieceXY(board)
-  for y = 1, 10 do
-    for x = 1, 9 do
-      local id = board[y][x]
-      if id ~= 0 then
-        local piece = self:getPieceById(id)
-        piece.xPos = x
-        piece.yPos = y
-      end
-    end
-  end
-end
-
 ---@return integer[][]
 function Engine:createBoard()
   -- 创建空棋盘
@@ -134,10 +120,55 @@ function Engine:createBoard()
     board[pos.y][pos.x] = id
   end
 
-  -- 更新棋子实例的xy
-  self:updatePieceXY(board)
-
   return board
+end
+
+-- 判断棋子走到x y后会不会导致自己被将军
+---@param board integer[][]
+---@param id integer  -- 要移动的棋子ID
+---@param fromX integer
+---@param fromY integer
+---@param x integer
+---@param y integer
+---@return boolean
+function Engine:willBeChecked(board, id, fromX, fromY, x, y)
+  local piece = self:getPieceById(id)
+  if not piece then return true end
+
+  -- 拷贝棋盘
+  local tmp = table.clone(board)
+
+  -- 模拟走子（可能吃子）
+  tmp[fromY][fromX] = 0
+  tmp[y][x] = id
+
+  -- 找到己方帅的位置
+  local kingId = (id > 0) and self.rK or self.bK
+  local kingX, kingY
+  for _y, xArr in ipairs(tmp) do
+    for _x, _id in ipairs(xArr) do
+      if _id == kingId then
+        kingX = _x
+        kingY = _y
+        break
+      end
+    end
+    if kingX then break end
+  end
+
+  -- 遍历敌方所有棋子，看能否攻击到帅
+  for _y, xArr in ipairs(tmp) do
+    for _x, _id in ipairs(xArr) do
+      if _id * id < 0 then
+        local p = self:getPieceById(_id)
+        if p:canMoveTo(tmp, _x, _y, kingX, kingY) then
+          return true -- 被将军
+        end
+      end
+    end
+  end
+
+  return false
 end
 
 return Engine

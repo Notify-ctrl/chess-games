@@ -2,12 +2,19 @@ local Piece = require "packages.chess-games.xiangqi.core.piece"
 
 local Advisor = Piece:subclass("Xiangqi.Advisor")
 
----@param board integer[][]
+function Advisor:initialize(id)
+  Piece.initialize(self, id)
+  self.name = 'advisor'
+end
+
+---@param board integer[][] 表示棋盘的二维数组，内有棋子id或者0
+---@param fromX integer
+---@param fromY integer
 ---@param x integer
 ---@param y integer
-function Advisor:canMoveTo(board, x, y)
-  local dx = x - self.xPos
-  local dy = y - self.yPos
+function Advisor:canMoveTo(board, fromX, fromY, x, y)
+  local dx = x - fromX
+  local dy = y - fromY
 
   -- 必须斜走一步
   if math.abs(dx) ~= 1 or math.abs(dy) ~= 1 then

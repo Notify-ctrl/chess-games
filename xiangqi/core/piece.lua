@@ -1,14 +1,12 @@
 --- 一颗象棋棋子
 ---@class Xiangqi.Piece : Object
 ---@field public id integer
----@field public xPos integer
----@field public yPos integer
+---@field public name string
 local Piece = class("Xiangqi.Piece")
 
 function Piece:initialize(id)
   self.id = id
-  self.xPos = 0
-  self.yPos = 0
+  self.name = "unknown"
 end
 
 function Piece:getColor()
@@ -20,9 +18,11 @@ function Piece:getColor()
 end
 
 ---@param board integer[][] 表示棋盘的二维数组，内有棋子id或者0
+---@param fromX integer
+---@param fromY integer
 ---@param x integer
 ---@param y integer
-function Piece:canMoveTo(board, x, y)
+function Piece:canMoveTo(board, fromX, fromY, x, y)
   return false
 end
 
