@@ -26,4 +26,65 @@ function Piece:canMoveTo(board, fromX, fromY, x, y)
   return false
 end
 
+-- 判断棋子走到x y后会不会导致自己被将军
+---@param board integer[][]
+---@param fromX integer
+---@param fromY integer
+---@param x integer
+---@param y integer
+---@return boolean
+function Piece:willBeChecked(board, fromX, fromY, x, y)
+  local Xq = require "packages.chess-games.xiangqi"
+  local id = self.id
+
+  -- 拷贝棋盘
+  local tmp = table.clone(board)
+
+  -- 模拟走子（可能吃子）
+  tmp[fromY][fromX] = 0
+  tmp[y][x] = id
+
+  -- 找到己方帅的位置
+  local kingId = (id > 0) and Xq.rK or Xq.bK
+  local kingX, kingY
+  for _y, xArr in ipairs(tmp) do
+    for _x, _id in ipairs(xArr) do
+      if _id == kingId then
+        kingX = _x
+        kingY = _y
+        break
+      end
+    end
+    if kingX then break end
+  end
+
+  -- 遍历敌方所有棋子，看能否攻击到帅
+  for _y, xArr in ipairs(tmp) do
+    for _x, _id in ipairs(xArr) do
+      if _id * id < 0 then
+        local p = Xq:getPieceById(_id)
+        if p:canMoveTo(tmp, _x, _y, kingX, kingY) then
+          return true -- 被将军
+        end
+      end
+    end
+  end
+
+  return false
+end
+
+-- board是否存在可以移动的点
+---@param board integer[][]
+function Piece:canMove(board, fromX, fromY)
+  for y = 1, 10 do
+    for x = 1, 9 do
+      if self:canMoveTo(board, fromX, fromY, x, y) and not self:willBeChecked(board, fromX, fromY, x, y) then
+        return true
+      end
+    end
+  end
+
+  return false
+end
+
 return Piece

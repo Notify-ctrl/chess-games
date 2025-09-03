@@ -5,9 +5,13 @@ local Client = RoomBase:subclass("Xiangqi.Client")
 
 Client:include(Fk.Base.ClientMixin)
 
+local ClientPlayer = require "packages.chess-games.xiangqi.client.clientplayer"
+
 function Client:initialize(_client)
   RoomBase.initialize(self)
   self:initClientMixin(_client)
+
+  self.clientplayer_klass = ClientPlayer
 
   self:addCallback("Xiangqi.SyncBoard", self.syncBoard, true)
   self:addCallback("Xiangqi.MovePieceTo", self.handleMovePieceTo, true)
@@ -31,6 +35,10 @@ end
 
 function Client:playChess(data)
   self:setupRequestHandler(Self, "Xiangqi.PlayChess", data)
+end
+
+function Client:sendDataToUI(data)
+  self:notifyUI("Xiangqi.SyncBoard", self.board)
 end
 
 return Client

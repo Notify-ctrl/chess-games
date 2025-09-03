@@ -6,7 +6,6 @@ local Xq = require "packages.chess-games.xiangqi"
 ---@class Xiangqi.ReqPlayChess: RequestHandler
 ---@field public selected_piece integer? 已选棋子的id
 ---@field public movable_points integer[] 可行的坐标，为pointId[]，pointId就是y*10+x
----@field public color string
 local ReqPlayChess = RequestHandler:subclass("Xiangqi.ReqPlayChess")
 
 ---@class Xiangqi.ReqPlayChess
@@ -17,7 +16,6 @@ function ReqPlayChess:initialize(player, data)
   self.scene = RoomScene:new(self)
 
   self.movable_points = {}
-  self.color = data or "red"
 end
 
 function ReqPlayChess:setup()
@@ -34,25 +32,11 @@ function ReqPlayChess:updateUnselectedPieces()
   for cid, item in pairs(scene:getAllItems("Xiangqi.PieceItem")) do
     if not item.selected then
       local enabled
-      if self.color == "red" then
+      if self.player.role == "red" then
         enabled = cid > 0
       else
         enabled = cid < 0
       end
-
-      -- if enabled then
-      --   enabled = false
-      --   local fromX, fromY = item.xPos, item.yPos
-      --   local piece = Xq:getPieceById(cid)
-      --   for y = 1, 10 do
-      --     for x = 1, 9 do
-      --       if piece:canMoveTo(board, fromX, fromY, x, y) and not Xq:willBeChecked(board, self.selected_piece, fromX, fromY, x, y) then
-      --         enabled = true
-      --         break
-      --       end
-      --     end
-      --   end
-      -- end
 
       scene:update("Xiangqi.PieceItem", cid, { enabled = enabled })
     end
@@ -103,7 +87,7 @@ function ReqPlayChess:updateMovablePoints()
   for y = 1, 10 do
     for x = 1, 9 do
       local id = y * 10 + x
-      if piece:canMoveTo(board, fromX, fromY, x, y) and not Xq:willBeChecked(board, self.selected_piece, fromX, fromY, x, y) then
+      if piece:canMoveTo(board, fromX, fromY, x, y) and not piece:willBeChecked(board, fromX, fromY, x, y) then
         table.insert(self.movable_points, id)
         local point = PointItem:new(scene, id)
         scene:addItem(point)

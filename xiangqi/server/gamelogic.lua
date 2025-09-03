@@ -2,10 +2,20 @@
 ---@field public room Xiangqi.Room
 local GameLogic = Fk.Base.GameLogic:subclass("Xiangqi.GameLogic")
 
+local Xq = require "packages.chess-games.xiangqi"
+
 function GameLogic:run()
   self:adjustSeats()
+  self:assignRole()
+
   self:initBoard()
   self:action()
+end
+
+function GameLogic:assignRole()
+  local room = self.room
+  room:setPlayerProperty(room.players[1], "role", "red")
+  room:setPlayerProperty(room.players[2], "role", "black")
 end
 
 ---@param board integer[][]?
@@ -21,15 +31,53 @@ end
 function GameLogic:action()
   local room = self.room
   local player = room.players[1]
-  local color = "red"
   while true do
-    -- 只做了“困毙”判定 将死也适用这个判定
+    local color = player.role
+    local board = room.board
+
+    local movable = {} ---@type [integer, integer, integer][]
+    for y, arr in ipairs(board) do
+      for x, id in ipairs(arr) do
+        local piece = Xq:getPieceById(id)
+        if piece and piece:getColor() == color and piece:canMove(board, x, y) then
+          table.insert(movable, { id, x, y })
+        end
+      end
+    end
+
+    if #movable == 0 then
+      room:gameOver(player.next.role)
+      return
+    end
+
+    local tmp = table.random(movable)
+    local pieceId, fromX, fromY = tmp[1], tmp[2], tmp[3]
+    local movableXY = {} ---@type [integer, integer][]
+    local piece = Xq:getPieceById(pieceId)
+    for y, arr in ipairs(board) do
+      for x, _ in ipairs(arr) do
+        if piece:canMoveTo(board, fromX, fromY, x, y) and not piece:willBeChecked(board, fromX, fromY, x, y) then
+          table.insert(movableXY, { x, y })
+        end
+      end
+    end
+    local xy = table.random(movableXY)
+    local default = {
+      pieceId = pieceId,
+      fromX = fromX,
+      fromY = fromY,
+      x = xy[1],
+      y = xy[2],
+    }
+
     local req = Request:new(player, "Xiangqi.PlayChess")
-    req:setData(player, color)
-    req.timeout = 10000
+    req:setData(player)
+    req:setDefaultReply(player, default)
+    -- req.timeout = 10000
     local result = req:getResult(player)
-    color = color == "red" and "black" or "red"
     room:movePieceTo(result.pieceId, result.fromX, result.fromY, result.x, result.y)
+
+    player = player.next
   end
 end
 

@@ -19,7 +19,7 @@ function King:canMoveTo(board, fromX, fromY, x, y)
   -- 优先检查“将帅对面”
   -- 若x, y是对方将帅且中间无棋子 则可走
   local myColor = self:getColor()
-  if board[y][x] + self.id == 0 then
+  if x == fromX and board[y][x] + self.id == 0 then
     local step = (myColor == "red") and -1 or 1
     local scanY = fromY + step
     while scanY >= 1 and scanY <= 10 do
