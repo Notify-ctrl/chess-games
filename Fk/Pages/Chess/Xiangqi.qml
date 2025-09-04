@@ -20,8 +20,18 @@ W.PageBase {
   property var selectedPiece: null
   property var pieces: ({})
 
+  // 将x和y对应到坐标
+  // 若为黑方则翻转180度
   function convertPos(bX, bY) {
-    return [50 * bX, 50 * bY];
+    let x = 50 * bX;
+    let y = 50 * bY;
+
+    if (Lua.evaluate("Self.role") === "black") {
+      x = 400 - x;
+      y = 450 - y;
+    }
+
+    return [x, y];
   }
 
   function moveTo(piece, bX, bY) {
@@ -67,7 +77,10 @@ W.PageBase {
         W.TapHandler {
           enabled: parent.enabled
           onTapped: {
-            const luaPosId = (yPos + 1) * 10 + (xPos + 1)
+            let luaPosId = (yPos + 1) * 10 + (xPos + 1)
+            if (Lua.evaluate("Self.role") === "black") {
+              luaPosId = (10 - yPos) * 10 + (9 - xPos);
+            }
             Lua.call("UpdateRequestUI", "Xiangqi.PointItem", luaPosId, "click", {
               selected: true,
             } );
@@ -560,7 +573,7 @@ W.PageBase {
       selected: piece.selected,
     } );
   }
-  
+
   // 根据玩家座位转换棋盘坐标
   function convertOrientation(position) {
     if (Self.seatNumber === 2) return position;
@@ -579,7 +592,10 @@ W.PageBase {
         const id = dat.id;
         const x = id % 10;
         const y = Math.floor(id / 10);
-        const gridIdx = (y - 1) * 9 + (x - 1);
+        let gridIdx = (y - 1) * 9 + (x - 1);
+        if (Lua.evaluate("Self.role") === "black") {
+          gridIdx = (10 - y) * 9 + (9 - x);
+        }
         const item = gridPoints.itemAt(gridIdx);
         item.enabled = false;
       }
@@ -589,7 +605,10 @@ W.PageBase {
         const id = dat.data.id;
         const x = id % 10;
         const y = Math.floor(id / 10);
-        const gridIdx = (y - 1) * 9 + (x - 1);
+        let gridIdx = (y - 1) * 9 + (x - 1);
+        if (Lua.evaluate("Self.role") === "black") {
+          gridIdx = (10 - y) * 9 + (9 - x);
+        }
         const item = gridPoints.itemAt(gridIdx);
         item.enabled = true;
       }
@@ -610,7 +629,7 @@ W.PageBase {
         const id = data[y][x];
         if (id === 0) continue;
 
-        const [xAxis, yAxis] = [x * 50, y * 50];
+        const [xAxis, yAxis] = convertPos(x, y);
         const piece = component.createObject(board, {
           name: Lua.evaluate(`(function()
             local Xq = require "packages.chess-games.xiangqi"

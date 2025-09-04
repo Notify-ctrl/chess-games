@@ -14,8 +14,8 @@ end
 
 function GameLogic:assignRole()
   local room = self.room
-  room:setPlayerProperty(room.players[1], "role", "red")
-  room:setPlayerProperty(room.players[2], "role", "black")
+  room:setPlayerProperty(room.players[2], "role", "red")
+  room:setPlayerProperty(room.players[1], "role", "black")
 end
 
 ---@param board integer[][]?
