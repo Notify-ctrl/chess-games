@@ -465,7 +465,7 @@ W.PageBase {
         chat.append(`[${time}] ${userName}(${general}): ${m}`, data);
 
       const photo = getPhoto(pid);
-      if (photo === undefined) {
+      if (!photo) {
         danmu.sendLog(`${userName}: ${m}`);
         return true;
       }
@@ -517,7 +517,7 @@ W.PageBase {
         chat.append(`[${time}] ${userName}(${general}): ${m}`, data)
 
       const photo = getPhoto(pid);
-      if (photo === undefined) {
+      if (!photo) {
         danmu.sendLog(`${userName}: ${m}`);
         return true;
       }
@@ -532,7 +532,7 @@ W.PageBase {
   function addToChat(pid, raw, msg) {
     if (raw.type === 1) return;
     const photo = getPhoto(pid);
-    if (photo === undefined && Config.hideObserverChatter)
+    if (!photo && Config.hideObserverChatter)
       return;
 
     msg = msg.replace(/\{emoji([0-9]+)\}/g,
@@ -565,7 +565,7 @@ W.PageBase {
   
   function getPhoto(id) {
     if (id == Self.id) return myPhoto;
-    return opponentPhoto;
+    if (id == opponentPhoto.playerid) return opponentPhoto;
   }
 
   function selectPiece(piece) {
