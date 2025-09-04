@@ -9,6 +9,7 @@ function GameLogic:run()
   self:assignRole()
 
   self:initBoard()
+
   self:action()
 end
 
@@ -28,10 +29,11 @@ function GameLogic:initBoard(board)
   room:syncBoard()
 end
 
-function GameLogic:action()
+function GameLogic:turn(count)
   local room = self.room
-  local player = room.players[1]
-  while true do
+  local redMove, blackMove
+
+  for _, player in ipairs(room.players) do
     local color = player.role
     local board = room.board
 
@@ -46,6 +48,14 @@ function GameLogic:action()
     end
 
     if #movable == 0 then
+      if redMove then
+        room:sendLog {
+          type = "#XiangqiMoveHalf",
+          arg = count,
+          arg2 = redMove,
+        }
+      end
+
       room:gameOver(player.next.role)
       return
     end
@@ -75,9 +85,36 @@ function GameLogic:action()
     req:setDefaultReply(player, default)
     -- req.timeout = 10000
     local result = req:getResult(player)
-    room:movePieceTo(result.pieceId, result.fromX, result.fromY, result.x, result.y)
 
-    player = player.next
+    local annotation = Xq:translateMovement(result.pieceId, board, result.fromX, result.fromY, result.x, result.y)
+    if color == "red" then
+      redMove = annotation
+    else
+      blackMove = annotation
+    end
+    room:movePieceTo(result.pieceId, result.fromX, result.fromY, result.x, result.y)
+  end
+
+  room:sendLog {
+    type = "#XiangqiMove",
+    arg = count,
+    arg2 = redMove,
+    arg3 = blackMove,
+  }
+end
+
+function GameLogic:action()
+  local room = self.room
+  room:sendLog{
+    type = "#XiangqiStart",
+    arg = room.players[1]._splayer:getScreenName(),
+    arg2 = room.players[2]._splayer:getScreenName(),
+  }
+
+  local i = 1
+  while true do
+    self:turn(i)
+    i = i + 1
   end
 end
 

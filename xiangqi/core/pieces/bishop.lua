@@ -4,7 +4,10 @@ local Bishop = Piece:subclass("Xiangqi.Bishop")
 
 function Bishop:initialize(id)
   Piece.initialize(self, id)
+
   self.name = 'bishop'
+  self.redStr = '相'
+  self.blackStr = '象'
 end
 
 ---@param board integer[][]

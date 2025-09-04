@@ -80,6 +80,9 @@ do -- Please give me a piece of pie.
     [Engine.bP4] = {x=7, y=4},
     [Engine.bP5] = {x=9, y=4},
   }
+
+  Engine.ChineseNumbers = {"一", "二", "三", "四", "五", "六", "七", "八", "九"}
+  Engine.ArabicNumbers = {"１", "２", "３", "４", "５", "６", "７", "８", "９"}
 end
 
 function Engine:initialize()
@@ -121,6 +124,69 @@ function Engine:createBoard()
   end
 
   return board
+end
+
+function Engine:getLineNumber(x, color)
+  if color == "red" then
+    return self.ChineseNumbers[10 - x]
+  else
+    return self.ArabicNumbers[x]
+  end
+end
+
+function Engine:translateMovement(pieceId, board, fromX, fromY, x, y)
+  local piece = self:getPieceById(pieceId)
+  local color = piece:getColor()
+
+  local pieceName = ('<font color="%s">%s</font>'):format(color, color == "red" and piece.redStr or piece.blackStr)
+  local fromLine = self:getLineNumber(fromX, color)
+
+  -- 判这列是否还有自己的
+  for _y = 1, 10 do
+    if _y ~= fromY then
+      local p = self:getPieceById(board[_y][fromX])
+      if p and p.name == piece.name and p:getColor() == color then
+        -- 若在自己前进方向发现有其他棋子则。。
+        if (color == "red" and _y < fromY) or
+          (color == "black" and _y > fromY) then
+          pieceName = "后" .. pieceName
+        else
+          pieceName = "前" .. pieceName
+        end
+
+        fromLine = ""
+        break
+      end
+    end
+  end
+
+  -- 判断移动方向
+  local direction, target
+  if fromY == y then -- 横向移动
+    direction = "平"
+    target = self:getLineNumber(x, color)
+  else
+    if (color == "red" and y < fromY) or
+      (color == "black" and y > fromY) then
+      direction = "进"
+    else
+      direction = "退"
+    end
+
+    if piece.name == "knight" or
+      piece.name == "advisor" or
+      piece.name == "bishop" then
+      target = self:getLineNumber(x, color)
+    else
+      if color == "red" then
+        target = self.ChineseNumbers[math.abs(y - fromY)]
+      else
+        target = self.ArabicNumbers[math.abs(y - fromY)]
+      end
+    end
+  end
+
+  return pieceName .. fromLine .. direction .. target
 end
 
 return Engine

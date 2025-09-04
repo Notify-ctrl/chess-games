@@ -4,7 +4,10 @@ local Cannon = Piece:subclass("Xiangqi.Cannon")
 
 function Cannon:initialize(id)
   Piece.initialize(self, id)
+
   self.name = 'cannon'
+  self.redStr = '炮'
+  self.blackStr = '炮'
 end
 
 ---@param board integer[][]

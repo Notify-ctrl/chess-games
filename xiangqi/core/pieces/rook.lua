@@ -4,7 +4,10 @@ local Rook = Piece:subclass("Xiangqi.Rook")
 
 function Rook:initialize(id)
   Piece.initialize(self, id)
+
   self.name = 'rook'
+  self.redStr = '车'
+  self.blackStr = '车'
 end
 
 ---@param board integer[][]

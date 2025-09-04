@@ -57,4 +57,10 @@ Xq:addPiece(Pawn:new(Xq.bP3))
 Xq:addPiece(Pawn:new(Xq.bP4))
 Xq:addPiece(Pawn:new(Xq.bP5))
 
+Fk:loadTranslationTable {
+  ["#XiangqiStart"] = "== %arg(<font color='red'><b>红</b></font>) 对 %arg2(<b>黑</b>) ==",
+  ["#XiangqiMove"] = "%arg. %arg2 %arg3",
+  ["#XiangqiMoveHalf"] = "%arg. %arg2",
+}
+
 return Xq

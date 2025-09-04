@@ -4,7 +4,10 @@ local Advisor = Piece:subclass("Xiangqi.Advisor")
 
 function Advisor:initialize(id)
   Piece.initialize(self, id)
+
   self.name = 'advisor'
+  self.redStr = '仕'
+  self.blackStr = '士'
 end
 
 ---@param board integer[][] 表示棋盘的二维数组，内有棋子id或者0

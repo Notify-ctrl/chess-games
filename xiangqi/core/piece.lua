@@ -2,6 +2,8 @@
 ---@class Xiangqi.Piece : Object
 ---@field public id integer
 ---@field public name string
+---@field public redStr string
+---@field public blackStr string
 local Piece = class("Xiangqi.Piece")
 
 function Piece:initialize(id)

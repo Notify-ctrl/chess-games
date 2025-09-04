@@ -4,7 +4,10 @@ local Pawn = Piece:subclass("Xiangqi.Pawn")
 
 function Pawn:initialize(id)
   Piece.initialize(self, id)
+
   self.name = 'pawn'
+  self.redStr = '兵'
+  self.blackStr = '卒'
 end
 
 ---@param board integer[][]
