@@ -1,25 +1,12 @@
 local Player = require 'packages.chess-games.xiangqi.core.player'
 
----@class Xiangqi.ClientPlayer : Xiangqi.Player
+---@class Xiangqi.ClientPlayer : Xiangqi.Player, ClientPlayerBase
 local ClientPlayer = Player:subclass("Xiangqi.ClientPlayer")
+ClientPlayer:include(Fk.Base.ClientPlayerBase)
 
 function ClientPlayer:initialize(cp)
   Player.initialize(self)
-  self.id = cp:getId()
-  self.player = cp
-end
-
-function ClientPlayer:toJsonObject()
-  local o = Player.toJsonObject(self)
-  local sp = self.player
-  o.setup_data = {
-    self.id,
-    sp:getScreenName(),
-    sp:getAvatar(),
-    false,
-    sp:getTotalGameTime(),
-  }
-  return o
+  Fk.Base.ClientPlayerBase.initialize(self, cp)
 end
 
 function ClientPlayer:sendDataToUI()

@@ -1,27 +1,21 @@
 local RoomBase = require 'packages.chess-games.xiangqi.core.roombase'
 
----@class Xiangqi.Client: Xiangqi.RoomBase, ClientMixin
+---@class Xiangqi.Client: Xiangqi.RoomBase, ClientBase
 local Client = RoomBase:subclass("Xiangqi.Client")
 
-Client:include(Fk.Base.ClientMixin)
+Client:include(Fk.Base.ClientBase)
 
 local ClientPlayer = require "packages.chess-games.xiangqi.client.clientplayer"
 
 function Client:initialize(_client)
   RoomBase.initialize(self)
-  self:initClientMixin(_client)
+  Fk.Base.ClientBase.initialize(self, _client)
 
   self.clientplayer_klass = ClientPlayer
 
   self:addCallback("Xiangqi.SyncBoard", self.syncBoard, true)
   self:addCallback("Xiangqi.MovePieceTo", self.handleMovePieceTo, true)
   self:addCallback("Xiangqi.PlayChess", self.playChess, true)
-end
-
-function Client:toJsonObject()
-  local o = RoomBase.toJsonObject(self)
-  o.you = Self.id
-  return o
 end
 
 function Client:syncBoard(data)
