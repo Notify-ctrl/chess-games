@@ -19,14 +19,14 @@ function RoomBase:movePieceTo(pieceId, fromX, fromY, x, y)
   self.board[y][x] = pieceId
 end
 
-function RoomBase:toJsonObject()
-  local o = Fk.Base.RoomBase.toJsonObject(self)
+function RoomBase:serialize()
+  local o = Fk.Base.RoomBase.serialize(self)
   o.board = self.board
   return o
 end
 
-function RoomBase:loadJsonObject(o)
-  Fk.Base.RoomBase.loadJsonObject(self, o)
+function RoomBase:deserialize(o)
+  Fk.Base.RoomBase.deserialize(self, o)
   self.board = o.board
 end
 

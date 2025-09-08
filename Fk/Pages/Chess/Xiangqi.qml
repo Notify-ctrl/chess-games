@@ -740,32 +740,10 @@ W.PageBase {
   }
 
   function resetToInit() {
-    const datalist = [];
-    const id1 = Lua.evaluate("ClientInstance.players[1].id");
-    const id2 = Lua.evaluate("ClientInstance.players[2].id");
-    for (const pid of [id1, id2]) {
-      let gameData;
-      try {
-        gameData = Lua.call("GetPlayerGameData", pid);
-      } catch (e) {
-        console.log(e);
-        gameData = [0, 0, 0, 0];
-      }
-      if (pid > 0) {
-        const item = getPhoto(pid);
-        datalist.push({
-          id: pid,
-          avatar: item.avatar,
-          name: item.screenName,
-          gameData: gameData,
-        });
-      }
-    }
     App.quitPage();
     Lua.call("ResetClientLua");
 
-    Mediator.notify(this, Command.BackToRoom, datalist);
-    // mainStack.currentItem.loadPlayerData(datalist);
+    Mediator.notify(this, Command.BackToRoom);
   }
 
   function gameOver(sender, data) {
