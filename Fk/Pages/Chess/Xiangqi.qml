@@ -121,54 +121,6 @@ W.PageBase {
     }
   }
 
-  Button {
-    id: menuButton
-    anchors.top: parent.top
-    anchors.topMargin: 12
-    anchors.right: parent.right
-    anchors.rightMargin: 12
-    text: Lua.tr("Menu")
-    onClicked: {
-      if (menuContainer.visible){
-        menuContainer.close();
-      } else {
-        menuContainer.open();
-      }
-    }
-
-    Menu {
-      id: menuContainer
-      y: menuButton.height - 12
-      width: parent.width * 1.8
-
-      MenuItem {
-        id: quitButton
-        text: Lua.tr("Quit")
-        icon.source: Cpp.path + "/image/modmaker/back"
-        onClicked: {
-          if (Config.replaying) {
-            Backend.controlReplayer("shutdown");
-            App.quitPage();
-            App.quitPage();
-          } else if (Config.observing) {
-            Cpp.notifyServer("QuitRoom", "");
-          } else {
-            quitDialog.open();
-          }
-        }
-      }
-
-      MenuItem {
-        id: volumeButton
-        text: Lua.tr("Settings")
-        icon.source: Cpp.path + "/image/button/tileicon/configure"
-        onClicked: {
-          settingsDialog.open();
-        }
-      }
-    }
-  }
-
   W.PopupLoader {
     id: roomDrawer
     width: Config.winWidth * 0.4
@@ -250,24 +202,6 @@ W.PageBase {
 
     onAboutToShow: {
       drawerBar.currentIndex = rememberedIdx;
-    }
-  }
-
-  MessageDialog {
-    id: quitDialog
-    title: Lua.tr("Quit")
-    informativeText: Lua.tr("Are you sure to quit?")
-    buttons: MessageDialog.Ok | MessageDialog.Cancel
-    onButtonClicked: function (button) {
-      switch (button) {
-        case MessageDialog.Ok: {
-          Cpp.notifyServer("QuitRoom", "[]");
-          break;
-        }
-        case MessageDialog.Cancel: {
-          quitDialog.close();
-        }
-      }
     }
   }
 
@@ -366,75 +300,6 @@ W.PageBase {
           bkmBtn.visible = false;
           Backend.saveBlobRecordToFile(ClientInstance.getMyGameData()[0].id); // 建立在自动保存录像基础上
           App.showToast("OK.");
-        }
-      }
-    }
-  }
-
-  // 红温了
-  property real replayerSpeed
-  property int replayerElapsed
-  property int replayerDuration
-  Rectangle {
-    id: replayControls
-    visible: Config.replaying
-    anchors.horizontalCenter: parent.horizontalCenter
-    width: childrenRect.width + 8
-    height: childrenRect.height + 8
-
-    color: "#88EEEEEE"
-    radius: 4
-
-    RowLayout {
-      x: 4; y: 4
-      Text {
-        font.pixelSize: 20
-        font.bold: true
-        text: {
-          const elapsedMin = Math.floor(replayerElapsed / 60);
-          const elapsedSec = addZero(replayerElapsed % 60);
-          const totalMin = Math.floor(replayerDuration / 60);
-          const totalSec = addZero(replayerDuration % 60);
-
-          return elapsedMin.toString() + ":" + elapsedSec + "/" + totalMin
-               + ":" + totalSec;
-        }
-      }
-
-      Switch {
-        text: Lua.tr("Show All Cards")
-        checked: Config.replayingShowCards
-        onCheckedChanged: Config.replayingShowCards = checked;
-      }
-
-      Switch {
-        text: Lua.tr("Speed Resume")
-        checked: false
-        onCheckedChanged: Backend.controlReplayer("uniform");
-      }
-
-      Button {
-        text: Lua.tr("Speed Down")
-        onClicked: Backend.controlReplayer("slowdown");
-      }
-
-      Text {
-        font.pixelSize: 20
-        font.bold: true
-        text: "x" + replayerSpeed;
-      }
-
-      Button {
-        text: Lua.tr("Speed Up")
-        onClicked: Backend.controlReplayer("speedup");
-      }
-
-      Button {
-        property bool running: true
-        text: Lua.tr(running ? "Pause" : "Resume")
-        onClicked: {
-          running = !running;
-          Backend.controlReplayer("toggle");
         }
       }
     }
@@ -554,15 +419,6 @@ W.PageBase {
     photo.chat(raw.msg);
   }
 
-  function enterLobby(sender, data) {
-    App.quitPage(); // 退到等待页了，再退
-    App.quitPage();
-
-    App.setBusy(false);
-    Cpp.notifyServer("RefreshRoomList", "");
-    Config.saveConf();
-  }
-  
   function getPhoto(id) {
     if (id == Self.id) return myPhoto;
     if (id == opponentPhoto.playerid) return opponentPhoto;
@@ -751,26 +607,7 @@ W.PageBase {
     gameOverRect.visible = true;
   }
 
-  function replayerDurationSet(sender, j) {
-    roomScene.replayerDuration = parseInt(j);
-  }
-
-  function replayerElapsedChange(sender, j) {
-    roomScene.replayerElapsed = parseInt(j);
-  }
-
-  function replayerSpeedChange(sender, j) {
-    roomScene.replayerSpeed = parseFloat(j);
-  }
-
-  function addZero(temp) {
-    if (temp < 10) return "0" + temp;
-    else return temp;
-  }
-
   Component.onCompleted: {
-    addCallback(Command.EnterLobby, enterLobby);
-
     addCallback("Xiangqi.SyncBoard", syncBoard);
     addCallback("Xiangqi.PlayChess", playChess);
     addCallback("Xiangqi.MovePieceTo", movePieceTo);
@@ -782,10 +619,6 @@ W.PageBase {
     addCallback(Command.NetStateChanged, netStateChanged);
     addCallback(Command.GameLog, addToLog);
     addCallback(Command.GameOver, gameOver);
-
-    addCallback(Command.ReplayerDurationSet, replayerDurationSet);
-    addCallback(Command.ReplayerElapsedChange, replayerElapsedChange);
-    addCallback(Command.ReplayerSpeedChange, replayerSpeedChange);
 
     // 填写玩家信息，简单暴力的。。。
     const id1 = Lua.evaluate("ClientInstance.players[1].id");
