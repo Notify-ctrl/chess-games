@@ -41,6 +41,23 @@ W.PageBase {
     piece.boardY = bY;
   }
 
+  states: [
+    State { name: "notactive" },
+    State { name: "active" }
+  ]
+
+  state: "notactive"
+  transitions: [
+    Transition {
+      from: "*"; to: "notactive"
+      ScriptAction {
+        script: {
+          roomScene.deActivate();
+        }
+      }
+    }
+  ]
+
   Image {
     id: board
     source: Cpp.path + "/packages/chess-games/image/xiangqi/board.svg"
@@ -275,7 +292,7 @@ W.PageBase {
   }
 
   function playChess(sender, data) {
-    // TODO
+    roomScene.state = "active";
   }
 
   function deActivate() {
