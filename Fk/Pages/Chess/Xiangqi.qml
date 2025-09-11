@@ -7,7 +7,6 @@ import Fk
 import Fk.Components.Common
 import Fk.Widgets as W
 import Fk.Components.GameCommon as Game
-import "XiangqiLogic.js" as Logic
 
 // TODO 现在还用不了这个
 // import Fk.Components.Chess.Xiangqi
@@ -104,119 +103,6 @@ W.PageBase {
     anchors.rightMargin: 12
   }
 
-  Item {
-    id: dashboardBtn
-    width: childrenRect.width
-    height: childrenRect.height
-    anchors.bottom: parent.bottom
-    anchors.bottomMargin: 8
-    anchors.left: parent.left
-    anchors.leftMargin: 8
-    ColumnLayout {
-      MetroButton {
-        text: Lua.tr("Chat")
-        textFont.pixelSize: 28
-        onClicked: roomDrawer.open();
-      }
-    }
-  }
-
-  W.PopupLoader {
-    id: roomDrawer
-    width: Config.winWidth * 0.4
-    height: Config.winHeight * 0.95
-    x: Config.winHeight * 0.025
-    y: Config.winHeight * 0.025
-
-    property int rememberedIdx: 0
-
-    background: Rectangle {
-      radius: 12 * Config.winScale
-      color: "#FAFAFB"
-      opacity: 0.9
-    }
-
-    ColumnLayout {
-      // anchors.fill: parent
-      width: parent.width / Config.winScale
-      height: parent.height / Config.winScale
-      scale: Config.winScale
-      transformOrigin: Item.TopLeft
-
-      W.ViewSwitcher {
-        id: drawerBar
-        Layout.alignment: Qt.AlignHCenter
-        model: [
-          Lua.tr("Log"),
-          Lua.tr("Chat"),
-          Lua.tr("PlayerList"),
-        ]
-      }
-
-      SwipeView {
-        Layout.fillWidth: true
-        Layout.fillHeight: true
-        interactive: false
-        currentIndex: drawerBar.currentIndex
-        clip: true
-
-        Item {
-          LogEdit {
-            id: log
-            anchors.fill: parent
-          }
-        }
-
-        Item {
-          visible: !Config.replaying
-          AvatarChatBox {
-            id: chat
-            anchors.fill: parent
-          }
-        }
-
-        ListView {
-          id: playerList
-
-          clip: true
-          ScrollBar.vertical: ScrollBar {}
-          model: ListModel {
-            id: playerListModel
-          }
-
-          delegate: ItemDelegate {
-            width: playerList.width
-            height: 30
-            text: screenName
-          }
-        }
-      }
-    }
-
-    onAboutToHide: {
-      // 安卓下在聊天时关掉Popup会在下一次点开时完全卡死
-      // 可能是Qt的bug 总之为了伺候安卓需要把聊天框赶走
-      rememberedIdx = drawerBar.currentIndex;
-      drawerBar.currentIndex = 0;
-    }
-
-    onAboutToShow: {
-      drawerBar.currentIndex = rememberedIdx;
-    }
-  }
-
-  Shortcut {
-    sequence: "T"
-    onActivated: {
-      roomDrawer.open();
-    }
-  }
-
-  Danmu {
-    id: danmu
-    width: parent.width
-  }
-
   GlowText {
     visible: Config.observing && !Config.replaying
     anchors.right: board.left
@@ -258,7 +144,7 @@ W.PageBase {
         visible: !Config.observing
 
         onClicked: {
-          roomScene.resetToInit();
+          Mediator.notify(this, Command.ResetRoomPage);
         }
       }
 
@@ -267,13 +153,7 @@ W.PageBase {
         Layout.alignment: Qt.AlignHCenter
 
         onClicked: {
-          if (Config.replaying) {
-            App.quitPage();
-            App.quitPage();
-            Backend.controlReplayer("shutdown");
-          } else {
-            ClientInstance.notifyServer("QuitRoom", "");
-          }
+          Mediator.notify(this, Command.IWantToQuitRoom);
         }
       }
 
@@ -285,8 +165,7 @@ W.PageBase {
 
         onClicked: {
           repBtn.visible = false;
-          Lua.call("SaveRecord");
-          App.showToast("OK.");
+          Mediator.notify(this, Command.IWantToSaveRecord);
         }
       }
 
@@ -298,124 +177,15 @@ W.PageBase {
 
         onClicked: {
           bkmBtn.visible = false;
-          Backend.saveBlobRecordToFile(ClientInstance.getMyGameData()[0].id); // 建立在自动保存录像基础上
-          App.showToast("OK.");
+          Mediator.notify(this, Command.IWantToBookmarkRecord);
         }
       }
     }
-  }
-
-  function specialChat(pid, data, msg) {
-    // skill audio: %s%d[%s]
-    // death audio: ~%s
-    // something special: !%s:...
-
-    const time = data.time;
-    const userName = data.userName;
-    const general = Lua.tr(data.general);
-
-    if (msg.startsWith("!") || msg.startsWith("~")) { // 胜利、阵亡
-      const g = msg.slice(1);
-      const extension = Lua.call("GetGeneralData", g).extension;
-      if (!Config.disableMsgAudio) {
-        const path = SkinBank.getAudio(g, extension, msg.startsWith("!") ? "win" : "death");
-        Backend.playSound(path);
-      }
-
-      const m = Lua.tr(msg);
-      data.msg = m;
-      if (general === "")
-        chat.append(`[${time}] ${userName}: ${m}`, data);
-      else
-        chat.append(`[${time}] ${userName}(${general}): ${m}`, data);
-
-      const photo = getPhoto(pid);
-      if (!photo) {
-        danmu.sendLog(`${userName}: ${m}`);
-        return true;
-      }
-      photo.chat(m);
-
-      return true;
-    } else { // 技能
-      const split = msg.split(":");
-      if (split.length < 2) return false;
-      const skill = split[0];
-      const idx = parseInt(split[1]);
-      const gene = split[2];
-      if (!Config.disableMsgAudio) {
-        let i = idx;
-        let general = gene;
-
-        // let extension = data.extension;
-        let extension;
-        let path;
-        let dat;
-        const tryPlaySound = (general) => {
-          if (general) {
-            const dat = Lua.call("GetGeneralData", general);
-            const extension = dat.extension;
-            const path = SkinBank.getAudio(skill + "_" + general, extension, "skill");
-            if (path !== undefined) {
-              Backend.playSound(path, i);
-              return true;
-            }
-          }
-          return false;
-        };
-
-        // Try main general first, then deputy general
-        if (!tryPlaySound(general)) {
-          // finally normal skill
-          dat = Lua.call("GetSkillData", skill);
-          extension = dat.extension;
-          path = SkinBank.getAudio(skill, extension, "skill");
-          Backend.playSound(path, i);
-        }
-      }
-
-      const m = Lua.tr("$" + skill + (gene ? "_" + gene : "") + (idx ? idx.toString() : ""));
-      data.msg = m;
-      if (general === "")
-        chat.append(`[${time}] ${userName}: ${m}`, data);
-      else
-        chat.append(`[${time}] ${userName}(${general}): ${m}`, data)
-
-      const photo = getPhoto(pid);
-      if (!photo) {
-        danmu.sendLog(`${userName}: ${m}`);
-        return true;
-      }
-      photo.chat(m);
-
-      return true;
-    }
-
-    return false;
   }
 
   function addToChat(pid, raw, msg) {
-    if (raw.type === 1) return;
     const photo = getPhoto(pid);
-    if (!photo && Config.hideObserverChatter)
-      return;
-
-    msg = msg.replace(/\{emoji([0-9]+)\}/g,
-      `<img src="${Cpp.path}/image/emoji/$1.png" height="24" width="24" />`);
-    raw.msg = raw.msg.replace(/\{emoji([0-9]+)\}/g,
-      `<img src="${Cpp.path}/image/emoji/$1.png" height="24" width="24" />`);
-
-    if (raw.msg.startsWith("$")) {
-      if (specialChat(pid, raw, raw.msg.slice(1))) return; // 蛋花、语音
-    }
     chat.append(msg, raw);
-
-    if (photo === undefined) {
-      const user = raw.userName;
-      const m = raw.msg;
-      danmu.sendLog(`${user}: ${m}`);
-      return;
-    }
     photo.chat(raw.msg);
   }
 
@@ -517,11 +287,6 @@ W.PageBase {
     Lua.call("FinishRequestUI");
   }
 
-  function replyToServer(sender, data) {
-    ClientInstance.replyToServer("", data);
-    deActivate();
-  }
-
   function movePieceTo(sender, data) {
     const [ pieceId, fromX, fromY, x, y ] = data;
     const piece = pieces[pieceId];
@@ -581,20 +346,6 @@ W.PageBase {
     photo.netState = t[state];
   }
 
-  function sendDanmu(msg) {
-    danmu.sendLog(msg);
-    chat.append(null, {
-      msg: msg,
-      general: "__server", // FIXME: 基于默认读取貂蝉的数据
-      userName: "",
-      time: "Server",
-    });
-  }
-
-  function addToLog(sender, msg) {
-    log.append({ logText: msg });
-  }
-
   function resetToInit() {
     App.quitPage();
     Lua.call("ResetClientLua");
@@ -613,11 +364,9 @@ W.PageBase {
     addCallback("Xiangqi.MovePieceTo", movePieceTo);
 
     addCallback(Command.UpdateRequestUI, applyChange);
-    addCallback(Command.ReplyToServer, replyToServer);
     addCallback(Command.MoveFocus, moveFocus);
     addCallback(Command.PropertyUpdate, propertyUpdate);
     addCallback(Command.NetStateChanged, netStateChanged);
-    addCallback(Command.GameLog, addToLog);
     addCallback(Command.GameOver, gameOver);
 
     // 填写玩家信息，简单暴力的。。。
