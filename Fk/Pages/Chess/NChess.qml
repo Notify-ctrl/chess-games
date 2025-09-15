@@ -134,6 +134,10 @@ W.PageBase {
     anchors.left: board.right
     anchors.bottom: board.bottom
     anchors.leftMargin: 12
+
+    onThinkingChanged: {
+      if (!thinking) roomScene.deActivate();
+    }
   }
 
   Photo {
@@ -353,6 +357,9 @@ W.PageBase {
       pieces[id].selectable = false;
     }
     myPhoto.thinking = false;
+    if (popupBox.item != null) {
+      popupBox.item.close();
+    }
 
     Lua.call("FinishRequestUI");
   }
@@ -438,6 +445,7 @@ W.PageBase {
     box.accepted.connect(() => {
       ClientInstance.replyToServer("", box.result);
     })
+    roomScene.state = "active";
   }
 
   function moveFocus(sender, data) {
@@ -472,6 +480,10 @@ W.PageBase {
     const [fromX, fromY, x, y] = data;
     let gridFromIdx = (fromY - 1) * 8 + (fromX - 1);
     let gridIdx = (y - 1) * 8 + (x - 1);
+    if (Lua.evaluate("Self.role") === "black") {
+      gridFromIdx = (8 - fromY) * 8 + (8 - fromX);
+      gridIdx = (8 - y) * 8 + (8 - x);
+    }
     boardGridRepeater.itemAt(gridFromIdx).lastMove = true;
     boardGridRepeater.itemAt(gridIdx).lastMove = true;
   }

@@ -89,6 +89,10 @@ W.PageBase {
     anchors.left: board.right
     anchors.bottom: board.bottom
     anchors.leftMargin: 12
+
+    onThinkingChanged: {
+      if (!thinking) roomScene.deActivate();
+    }
   }
 
   Photo {

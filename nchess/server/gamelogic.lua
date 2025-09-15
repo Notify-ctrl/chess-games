@@ -5,6 +5,7 @@ local GameLogic = Fk.Base.GameLogic:subclass("NChess.GameLogic")
 local Ch = require "packages.chess-games.nchess"
 
 function GameLogic:run()
+  table.shuffle(self.room.players)
   self:adjustSeats()
   self:assignRole()
 
