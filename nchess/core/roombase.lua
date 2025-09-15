@@ -1,0 +1,123 @@
+---@class NChess.RoomBase : Base.RoomBase
+---@field public board integer[][]
+---@field public last_print_w_id integer
+---@field public last_print_b_id integer
+---@field public extra_pieces table
+local RoomBase = Fk.Base.RoomBase:subclass("NChess.RoomBase")
+
+local Ch = require "packages.chess-games.nchess"
+local ReqPlayChess = require "packages.chess-games.nchess.core.handler.playchess"
+
+function RoomBase:initialize()
+  Fk.Base.RoomBase.initialize(self)
+
+  self.board = Ch:createBoard()
+  self.last_print_b_id = -21
+  self.last_print_w_id = 21
+  self.extra_pieces = {}
+  self:addRequestHandler("NChess.PlayChess", ReqPlayChess)
+end
+
+function RoomBase:movePieceTo(pieceId, fromX, fromY, x, y)
+  local id = self.board[fromY][fromX]
+  local special_rule = {}
+  if id ~= pieceId or id == 0 then return end
+
+  --王车易位
+  if Ch:getPieceById(pieceId).name == "king" and math.abs(x - fromX) > 1 then
+    local myColor = Ch:getPieceById(pieceId):getColor()
+    local yRook = myColor == "white" and 8 or 1
+    local xRook_o = x == 3 and 1 or 8
+    local xRook = x == 3 and 4 or 6
+    local rook = self.board[yRook][xRook_o]
+    self.board[yRook][xRook_o] = 0
+    self.board[yRook][xRook] = rook
+    special_rule = { type = "promotion", data = {
+      rookId = rook,
+      fromX = xRook_o,
+      fromY = yRook,
+      x = xRook,
+      y = yRook,
+    } }
+  end
+
+  --吃过路兵
+  if Ch:getPieceById(pieceId).name == "pawn" and math.abs(y - fromY) > 1 then
+    local mark = pieceId
+    self:setBanner("passed_pawn", mark)
+  else
+    self:setBanner("passed_pawn", 0)
+  end
+
+  if Ch:getPieceById(pieceId).name == "pawn" and (y - fromY) * (x - fromX) ~= 0 and self.board[y][x] == 0 then --吃过路兵条件
+    local pawnId = self.board[fromY][x]
+    if pawnId ~= 0 then
+      local pawn = Ch:getPieceById(pawnId)
+      local myColor = Ch:getPieceById(pieceId):getColor()
+      if myColor ~= pawn:getColor() and pawn.name == "pawn" then
+        self.board[fromY][x] = 0
+        special_rule = { type = "take_passed", data = {
+          pawnId = pawnId,
+          fromY = fromY,
+          fromX = fromX
+        } }
+      end
+    end
+  end
+
+
+  self.board[fromY][fromX] = 0
+  self.board[y][x] = pieceId
+  return special_rule
+end
+
+function RoomBase:movePieceOut(pieceId, fromX, fromY)
+  self.board[fromY][fromX] = 0
+end
+
+function RoomBase:canMoveTo(board, fromX, fromY, x, y)
+  local piece = Ch:getPieceById(board[fromY][fromX])
+  return piece:canMoveTo(board, fromX, fromY, x, y)
+end
+
+function RoomBase:beenMoved(pieceId)
+  local pieces = self:getBanner("moved_pieces") or {}
+  return table.contains(pieces, pieceId)
+end
+
+function RoomBase:getPassedPawn()
+  return self:getBanner("passed_pawn") or 0
+end
+
+function RoomBase:serialize()
+  local o = Fk.Base.RoomBase.serialize(self)
+  o.board = self.board
+  return o
+end
+
+function RoomBase:deserialize(o)
+  Fk.Base.RoomBase.deserialize(self, o)
+  self.board = o.board
+end
+
+function RoomBase:printPiece(name, color)
+  local piece = Ch:clonePiece(name, color)
+  local id = 0
+  if color == "white" then
+    id = self.last_print_w_id
+    piece.id = id
+    self.last_print_w_id = self.last_print_w_id + 1
+  elseif color == "black" then
+    id = self.last_print_b_id
+    piece.id = id
+    self.last_print_b_id = self.last_print_b_id - 1
+  end
+  self.extra_pieces[id] = piece
+  return piece
+end
+
+function RoomBase:addPieceTo(pieceId, x, y)
+  self.board[y][x] = pieceId
+end
+
+return RoomBase
