@@ -110,7 +110,6 @@ function GameLogic:action()
     arg = room.players[1]._splayer:getScreenName(),
     arg2 = room.players[2]._splayer:getScreenName(),
   }
-
   local i = 1
   while true do
     self:turn(i)
