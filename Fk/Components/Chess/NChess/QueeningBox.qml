@@ -1,6 +1,6 @@
 import QtQuick
 import Fk
-import Fk.RoomElement
+import Fk.Pages.LunarLTK
 
 GraphicsBox {
   id: root
