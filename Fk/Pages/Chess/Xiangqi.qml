@@ -19,28 +19,6 @@ W.PageBase {
   property var selectedPiece: null
   property var pieces: ({})
 
-  // 将x和y对应到坐标
-  // 若为黑方则翻转180度
-  function convertPos(bX, bY) {
-    let x = 50 * bX;
-    let y = 50 * bY;
-
-    if (Lua.evaluate("Self.role") === "black") {
-      x = 400 - x;
-      y = 450 - y;
-    }
-
-    return [x, y];
-  }
-
-  function moveTo(piece, bX, bY) {
-    const [x, y] = convertPos(bX, bY);
-    piece.x = x;
-    piece.y = y;
-    piece.boardX = bX;
-    piece.boardY = bY;
-  }
-
   states: [
     State { name: "notactive" },
     State { name: "active" }
@@ -111,6 +89,10 @@ W.PageBase {
     anchors.left: board.right
     anchors.bottom: board.bottom
     anchors.leftMargin: 12
+
+    onThinkingChanged: {
+      if (!thinking) roomScene.deActivate();
+    }
   }
 
   Photo {
@@ -200,10 +182,18 @@ W.PageBase {
     }
   }
 
-  function addToChat(pid, raw, msg) {
-    const photo = getPhoto(pid);
-    chat.append(msg, raw);
-    photo.chat(raw.msg);
+  // 将x和y对应到坐标
+  // 若为黑方则翻转180度
+  function convertPos(bX, bY) {
+    let x = 50 * bX;
+    let y = 50 * bY;
+
+    if (Lua.evaluate("Self.role") === "black") {
+      x = 400 - x;
+      y = 450 - y;
+    }
+
+    return [x, y];
   }
 
   function getPhoto(id) {
@@ -361,13 +351,6 @@ W.PageBase {
       "run": "逃跑",
     };
     photo.netState = t[state];
-  }
-
-  function resetToInit() {
-    App.quitPage();
-    Lua.call("ResetClientLua");
-
-    Mediator.notify(this, Command.BackToRoom);
   }
 
   function gameOver(sender, data) {

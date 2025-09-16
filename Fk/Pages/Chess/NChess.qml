@@ -4,7 +4,7 @@ import QtQuick.Layouts
 import Fk
 import Fk.Components.Common
 import Fk.Widgets as W
-import Fk.RoomElement
+import Fk.Pages.LunarLTK
 
 // TODO 现在还用不了这个
 // import Fk.Components.Chess.NChess
@@ -142,6 +142,10 @@ W.PageBase {
     anchors.left: board.right
     anchors.bottom: board.bottom
     anchors.leftMargin: 12
+
+    onThinkingChanged: {
+      if (!thinking) roomScene.deActivate();
+    }
   }
 
   Photo {
@@ -407,6 +411,9 @@ W.PageBase {
       pieces[id].selectable = false;
     }
     myPhoto.thinking = false;
+    if (popupBox.item != null) {
+      popupBox.item.close();
+    }
 
     Lua.call("FinishRequestUI");
   }
@@ -478,6 +485,7 @@ W.PageBase {
     box.accepted.connect(() => {
       ClientInstance.replyToServer("", box.result);
     })
+    roomScene.state = "active";
   }
 
   function moveFocus(sender, data) {

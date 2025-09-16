@@ -5,6 +5,7 @@ local GameLogic = Fk.Base.GameLogic:subclass("Xiangqi.GameLogic")
 local Xq = require "packages.chess-games.xiangqi"
 
 function GameLogic:run()
+  table.shuffle(self.room.players)
   self:adjustSeats()
   self:assignRole()
 
