@@ -7,6 +7,17 @@ local mode = fk.CreateGameMode {
   name = "nchess",
   minPlayer = 2,
   maxPlayer = 2,
+
+  surrender_func = function (self, playedTime)
+    return {{ text = "投子认负（十回合后可用）" , passed = Fk:currentRoom():getBanner("RoundCount") > 0}}
+  end,
+  winner_getter = function(self, victim)
+    if not victim.surrendered then
+      return ""
+    end
+
+    return victim.next.role
+  end,
 }
 mode.game_name = "nchess"
 

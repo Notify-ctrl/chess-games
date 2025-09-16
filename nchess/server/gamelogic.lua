@@ -53,14 +53,22 @@ function GameLogic:turn(count)
     end
 
     if #movable == 0 then
-      room:sendLog{
-        type = "#NChessOver",
-        arg = player.next._splayer:getScreenName(),
-        arg2 = player.next == "white" and "nchess_white" or "nchess_black",
-        arg3 = player.next == "white" and tostring(count - 1) or tostring(count)
-      }
-
-      room:gameOver(player.next.role)
+      if Ch:isChecking(board, player.next.role) then
+        room:sendLog{
+          type = "#NChessOver",
+          arg = player.next._splayer:getScreenName(),
+          arg2 = player.next == "white" and "nchess_white" or "nchess_black",
+          arg3 = player.next == "white" and tostring(count - 1) or tostring(count)
+        }
+        room:gameOver(player.next.role)
+      else
+        room:sendLog{
+          type = "#NChessForceDraw",
+          arg = player.next._splayer:getScreenName(),
+          arg2 = player.next.role == "white" and "nchess_white" or "nchess_black",
+        }
+        room:gameOver(player.role .. "+" .. player.next.role)
+      end
       return
     end
 
@@ -116,6 +124,7 @@ function GameLogic:action()
 
   local i = 1
   while true do
+    room:setBanner("RoundCount", i)
     self:turn(i)
     i = i + 1
   end

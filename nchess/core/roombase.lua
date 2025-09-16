@@ -92,25 +92,41 @@ end
 function RoomBase:serialize()
   local o = Fk.Base.RoomBase.serialize(self)
   o.board = self.board
+  o.last_print_b_id = self.last_print_b_id
+  o.last_print_w_id = self.last_print_w_id
+  local ex_pieces = {}
+  for k, v in pairs(self.extra_pieces) do
+    table.insert(ex_pieces, { k, v.name, k > 0 and "white" or "black" })
+  end
+  o.extra_pieces = ex_pieces
+  p(ex_pieces)
   return o
 end
 
 function RoomBase:deserialize(o)
   Fk.Base.RoomBase.deserialize(self, o)
   self.board = o.board
+  self.last_print_b_id = -21
+  self.last_print_w_id = 21
+  for _, arr in ipairs(o.extra_pieces) do
+    local p = self:printPiece(arr[2], arr[3])
+    print(p.id)
+  end
 end
 
-function RoomBase:printPiece(name, color)
+function RoomBase:printPiece(name, color, id)
   local piece = Ch:clonePiece(name, color)
-  local id = 0
-  if color == "white" then
-    id = self.last_print_w_id
-    piece.id = id
-    self.last_print_w_id = self.last_print_w_id + 1
-  elseif color == "black" then
-    id = self.last_print_b_id
-    piece.id = id
-    self.last_print_b_id = self.last_print_b_id - 1
+  id = id or 0
+  if id == 0 then
+    if color == "white" then
+      id = self.last_print_w_id
+      piece.id = id
+      self.last_print_w_id = self.last_print_w_id + 1
+    elseif color == "black" then
+      id = self.last_print_b_id
+      piece.id = id
+      self.last_print_b_id = self.last_print_b_id - 1
+    end
   end
   self.extra_pieces[id] = piece
   return piece
@@ -118,6 +134,14 @@ end
 
 function RoomBase:addPieceTo(pieceId, x, y)
   self.board[y][x] = pieceId
+end
+
+function RoomBase:listExtraPieces()
+  local ex_pieces = {}
+  for k, v in pairs(self.extra_pieces) do
+    table.insert(ex_pieces, { k, v.name, k > 0 and "white" or "black" })
+  end
+  return ex_pieces
 end
 
 return RoomBase

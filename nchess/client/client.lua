@@ -32,7 +32,7 @@ end
 function Client:handleMovePieceTo(data)
   local pieceId, fromX, fromY, x, y = data[1], data[2], data[3], data[4], data[5]
   local result = self:movePieceTo(pieceId, fromX, fromY, x, y) or {}
-  if Ch:getPieceById(pieceId):canCheck(self.board, pieceId, x, y) then
+  if Ch:isChecking(self.board, pieceId > 0 and "white" or "black") then
     self:playSound("check")
   else
     self:playSound("play")
@@ -51,8 +51,7 @@ function Client:handleMovePieceTo(data)
   else
     self:notifyUI("NChess.MovePieceTo", { pieceId, fromX, fromY, x, y })
   end
-
-  self:updateLastMove(fromX, fromY, x, y)
+  self:updateLastMove(Self.role, fromX, fromY, x, y)
 end
 
 function Client:playChess(data)
@@ -64,21 +63,21 @@ function Client:sendDataToUI(data)
 end
 
 function Client:handlePrintPiece(data)
-  local name, color = data[1], data[2]
-  local piece = RoomBase.printPiece(self, name, color)
+  local name, color, id = data[1], data[2], data[3]
+  local piece = RoomBase.printPiece(self, name, color, id)
   self:notifyUI("NChess.UpdateNewPiece", { piece.id, piece.name })
 end
 
 function Client:handleAddPieceTo(data)
   local pieceId, x, y = data[1], data[2], data[3]
   RoomBase.addPieceTo(self, pieceId, x, y)
-  if Ch:getPieceById(pieceId):canCheck(self.board, pieceId, x, y) then
+  if Ch:isChecking(self.board, pieceId > 0 and "white" or "black") then
     self:playSound("check")
   end
 end
 
-function Client:updateLastMove(fromX, fromY, x, y)
-  self:notifyUI("NChess.UpdateLastMove", { fromX, fromY, x, y })
+function Client:updateLastMove(pieceId, fromX, fromY, x, y)
+  self:notifyUI("NChess.UpdateLastMove", { pieceId, fromX, fromY, x, y })
 end
 
 return Client

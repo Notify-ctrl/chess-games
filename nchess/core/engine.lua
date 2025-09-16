@@ -115,7 +115,7 @@ end
 ---@return NChess.Piece
 function Engine:getPieceById(id)
   local piece = self.pieces[id]
-  if Fk:currentRoom().extra_pieces[id] then
+  if Fk:currentRoom().extra_pieces and Fk:currentRoom().extra_pieces[id] then
     piece = Fk:currentRoom().extra_pieces[id]
   end
   return piece
@@ -176,6 +176,18 @@ end
 function Engine:clonePiece(name, color)
   local piece = Piece:clone(name, Engine[name])
   return piece
+end
+
+function Engine:isChecking(board, color)
+  for Y, arrX in ipairs(board) do
+    for X, id in ipairs(arrX) do
+      if (id > 0 and color == "white") or (id < 0 and color == "black") then
+        if Piece:canCheck(board, id, X, Y) then
+          return true
+        end
+      end
+    end
+  end
 end
 
 ---测试用

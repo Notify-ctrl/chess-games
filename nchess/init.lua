@@ -58,7 +58,8 @@ Fk:loadTranslationTable {
   ["nchess_white"] = "<font color='#00868B'><b>白方</b></font>",
   ["nchess_black"] = "<font color='black'><b>黑方</b></font>",
   ["#NChessOver"] = "-----------------<br>对局结束，%arg（%arg2）获胜，共进行 %arg3 个回合",
-  ["NChessTurnStart"] = "<br>回合 %arg --------------"
+  ["NChessTurnStart"] = "<br>回合 %arg --------------",
+  ["#NChessForceDraw"] = "-----------------<br>对局结束，【平局】 %arg（%arg2）逼和"
 }
 
 return Ch

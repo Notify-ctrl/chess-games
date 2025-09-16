@@ -45,9 +45,9 @@ function Room:canMoveTo(board, fromX, fromY, x, y)
   return RoomBase:canMoveTo(board, fromX, fromY, x, y)
 end
 
-function Room:printPiece(name, color)
-  local piece = RoomBase.printPiece(self, name, color)
-  self:doBroadcastNotify("NChess.PrintPiece", { name, color })
+function Room:printPiece(name, color, id)
+  local piece = RoomBase.printPiece(self, name, color, id)
+  self:doBroadcastNotify("NChess.PrintPiece", { name, color, id })
   return piece
 end
 

@@ -106,6 +106,7 @@ W.PageBase {
       }
     }
 
+    //棋盘标记
     Repeater {
       id: boardGridRepeater
       model: 64
@@ -113,6 +114,7 @@ W.PageBase {
         property int xPos: index % 8
         property int yPos: Math.floor(index / 8)
         property bool lastMove: false
+        property bool hover: false
 
         color: "transparent"
         width: 62; height: 62;
@@ -124,6 +126,12 @@ W.PageBase {
           opacity: 1
           anchors.fill: parent
           visible: parent.lastMove
+        }
+
+        Image {
+          source: Cpp.path + "/packages/chess-games/image/nchess/marker.svg"
+          visible: parent.hover
+          anchors.fill: parent
         }
       }
     }
@@ -306,6 +314,71 @@ W.PageBase {
     });
   }
 
+  function initialPiece(id, x, y) {
+    const component = Qt.createComponent("../../Components/Chess/NChess/Piece.qml")
+    const [xAxis, yAxis] = convertPos(x, y);
+    const piece = component.createObject(board, {
+      name: Lua.evaluate(`(function()
+        local Ch = require "packages.chess-games.nchess"
+        return Ch:getPieceById(${id}).name
+      end)()`),
+      pieceId: id,
+      xPos: x,
+      yPos: y,
+      x: xAxis,
+      y: yAxis,
+      origX: xAxis,
+      origY: yAxis,
+      z: 1,
+    })
+    piece.selectable = false;
+    piece.goBackDuration = 200;
+    piece.clicked.connect(selectPiece);
+    pieces[id] = piece;
+
+    piece.onStartDragPiece.connect(function(pieceId, xPos, yPos){
+      clearAllHoverMark();
+      let gridIdx = yPos * 8 + xPos;
+      boardGridRepeater.itemAt(gridIdx).hover = true
+      const piece = pieces[pieceId]
+      piece.selected = true
+      selectPiece(piece)
+    })
+    piece.onEndDragPiece.connect(function(pieceId, xPos, yPos){
+      clearAllHoverMark();
+      let gridIdx = yPos * 8 + xPos;
+      boardGridRepeater.itemAt(gridIdx).hover = true
+      const piece = pieces[pieceId]
+      if (piece.validMove) {
+        let luaPosId = (yPos + 1) * 10 + (xPos + 1)
+        if (Lua.evaluate("Self.role") === "black") {
+          luaPosId = (8 - yPos) * 10 + (8 - xPos)
+        }
+        Lua.call("UpdateRequestUI", "NChess.PointItem", luaPosId, "click", {
+          selected: true,
+        } );
+      }
+    }) 
+    piece.onEnteredGrid.connect(function(pieceId, gridX, gridY){
+      let gridIdx = gridY * 8 + gridX;
+      clearAllHoverMark();
+      boardGridRepeater.itemAt(gridIdx).hover = true
+      const piece = pieces[pieceId]
+      if (gridPoints.itemAt(gridIdx).enabled) {
+        piece.allowedDrop = true
+      } else {
+        piece.allowedDrop = false
+      }
+    })
+    return piece
+  }
+
+  function clearAllHoverMark() {
+    for (let id = 0; id < 63; id++) {
+      boardGridRepeater.itemAt(id).hover = false
+    }
+  }
+
   function syncBoard(sender, data) {
     const component = Qt.createComponent("../../Components/Chess/NChess/Piece.qml");
     for (const id in pieces) {
@@ -318,28 +391,9 @@ W.PageBase {
       const xArr = data[y];
       for (let x = 0; x < 8; x++) {
         const id = data[y][x];
-        if (id === 0) continue;
 
-        const [xAxis, yAxis] = convertPos(x, y);
-        const piece = component.createObject(board, {
-          name: Lua.evaluate(`(function()
-            local Ch = require "packages.chess-games.nchess"
-            return Ch:getPieceById(${id}).name
-          end)()`),
-          pieceId: id,
-          xPos: x,
-          yPos: y,
-          x: xAxis,
-          y: yAxis,
-          origX: xAxis,
-          origY: yAxis,
-          z: 1,
-        });
-        piece.selectable = false;
-        piece.draggable = false;
-        piece.clicked.connect(selectPiece);
-        pieces[id] = piece;
-        
+        if (id === 0) continue;
+        initialPiece(id, x, y)
       }
     }
   }
@@ -357,34 +411,38 @@ W.PageBase {
     Lua.call("FinishRequestUI");
   }
 
-  function doGoBack(piece) {
+  function doGoBack(piece, noAnim) {
     piece.selected = false;
-    piece.goBack(true);
+    if (noAnim === undefined) {
+      piece.goBack(true);
+    } else {
+      piece.goBack(false);
+    }
+  }
+
+  function removePiece(pieceId) {
+    const piece = pieces[pieceId]
+    piece.origOpacity = 0;
+    piece.origX = -62;
+    piece.origY = -62;
+    piece.destroyOnStop();
+    doGoBack(piece, true);
   }
 
   function movePieceOut(sender, data) {
     const [ pieceId, fromX, fromY ] = data
-    const piece = pieces[pieceId]
-    piece.origOpacity = 0
-    piece.origX = -62;
-    piece.origY = -62;
-    piece.destroyOnStop();
-    doGoBack(piece);
+    removePiece(pieceId)
   }
 
   function movePieceTo(sender, data) {
-    const [ pieceId, fromX, fromY, x, y ] = data;
+    const [ pieceId, fromX, fromY, x, y, noAnim ] = data;
     const piece = pieces[pieceId];
     const [xAxis, yAxis] = convertPos(x - 1, y - 1);
     for (const id in pieces) {
       if (id === pieceId) continue;
       const p = pieces[id];
       if (p.xPos === x - 1 && p.yPos === y - 1) {
-        p.origOpacity = 0;
-        p.origX = -62;
-        p.origY = -62;
-        p.destroyOnStop();
-        doGoBack(p);
+        removePiece(id)
       }
     }
 
@@ -392,42 +450,24 @@ W.PageBase {
     piece.yPos = y - 1;
     piece.origX = xAxis;
     piece.origY = yAxis;
-    doGoBack(piece);
+    if (noAnim === undefined) {
+      doGoBack(piece);
+    } else {
+      doGoBack(piece, true);
+    }
   }
 
   function addPieceTo(sender, data) {
     const [ pieceId, x, y ] = data;
     const piece = pieces[pieceId];
     piece.origOpacity = 1;
-    movePieceTo(sender, [ pieceId, -1, -1, x, y ])
+    movePieceTo(sender, [ pieceId, -1, -1, x, y, true ])
   }
 
   function preparePiece(sender, data) {
     const component = Qt.createComponent("../../Components/Chess/NChess/Piece.qml");
     const [ pid, pname ] = data
-    const piece = component.createObject(board, {
-      name: pname,
-      pieceId: pid,
-      origX: -62,
-      origY: -62,
-      xPos: -1,
-      yPos: -1,
-      origOpacity: 0,
-      x: -62,
-      y: -62,
-    });
-    piece.selectable = false;
-    piece.draggable = false;
-    piece.clicked.connect(selectPiece);
-    pieces[pid] = piece;
-  }
-
-  function getXArea(piece) {
-
-  }
-
-  function getYArea(piece) {
-    
+    initialPiece(pid, -1, -1)
   }
 
   function askForQueening(sender, data) {
@@ -469,9 +509,13 @@ W.PageBase {
       boardGridRepeater.itemAt(id).lastMove = false;
     }
 
-    const [fromX, fromY, x, y] = data;
+    const [role, fromX, fromY, x, y] = data;
     let gridFromIdx = (fromY - 1) * 8 + (fromX - 1);
     let gridIdx = (y - 1) * 8 + (x - 1);
+    if (role === "black") {
+      gridFromIdx = 63 - gridFromIdx;
+      gridIdx = 63 - gridIdx;
+    }
     boardGridRepeater.itemAt(gridFromIdx).lastMove = true;
     boardGridRepeater.itemAt(gridIdx).lastMove = true;
   }
@@ -501,7 +545,13 @@ W.PageBase {
   }
 
   function gameOver(sender, data) {
-    winnerText.text = data === "white" ? "白方胜利" : "黑方胜利";
+    if (data === "white") {
+      winnerText.text = "白方胜利"
+    } else if (data === "black") {
+      winnerText.text = "黑方胜利"
+    } else {
+      winnerText.text = "平局"
+    }
     gameOverRect.visible = true;
   }
 
