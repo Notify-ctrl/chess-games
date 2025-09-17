@@ -79,7 +79,12 @@ function GameLogic:turn(count)
     local piece = Ch:getPieceById(pieceId)
     for y, arr in ipairs(board) do
       for x, _ in ipairs(arr) do
-        if piece:canMoveTo(board, fromX, fromY, x, y) and not piece:willBeChecked(board, fromX, fromY, x, y) then
+        local can_move, special_move = piece:canMoveTo(board, fromX, fromY, x, y)
+        if can_move and not piece:willBeChecked(board, fromX, fromY, x, y) and
+          (not special_move or -- 不是王车易位
+            (not piece:willBeChecked(board, fromX, fromY, fromX, fromY) and -- 检查1.没有被将军; 2.王的易位路上没有被攻击
+            not piece:willBeChecked(board, fromX, fromY, (5 + x) / 2, fromY))
+          ) then
           table.insert(movableXY, { x, y })
         end
       end

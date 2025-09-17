@@ -157,7 +157,7 @@ function Engine:translateMovement(pieceId, board, fromX, fromY, x, y, eatMark, m
   if eatMark then
     _rule = _rule .. " X "
   end
-  if move.type == "queening" then
+  if move.type == "promotion" then
     local p = self:getPieceById(board[y][x])
     _rule = _rule .. "升变-" .. p.whiteStr
   elseif move.type == "castling" then
