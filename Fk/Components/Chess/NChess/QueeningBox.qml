@@ -32,12 +32,6 @@ GraphicsBox {
           color: "transparent"
 
           Image {
-            source: Cpp.path + "/packages/chess-games/image/nchess/marker.svg"
-            visible: mouseArea.contains
-            anchors.fill: parent
-          }
-
-          Image {
             id: img
             source: `${Cpp.path}/packages/chess-games/image/nchess/${pieceColor}_${modelData}.svg`
             sourceSize: Qt.size(200, 200)

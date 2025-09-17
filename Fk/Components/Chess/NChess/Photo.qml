@@ -19,6 +19,16 @@ Rectangle {
   property string role: ""
   property bool thinking: false
   property int duration
+  property bool surrendered: false
+
+  Rectangle {
+    color: "white"
+    opacity: 0.7
+    visible: root.surrendered
+    anchors.fill: parent
+    radius: 16
+    z: 2
+  }
 
   ColumnLayout {
     anchors.fill: parent
@@ -87,6 +97,16 @@ Rectangle {
         root.thinking = false;
       }
     }
+  }
+
+  Image {
+    id: surrenderText
+    source: Cpp.path + "/packages/chess-games/image/nchess/surrendered.svg"
+    sourceSize: Qt.size(300, 120)
+    visible: root.surrendered
+    width: parent.width
+    anchors.verticalCenter: parent.verticalCenter
+    z:3
   }
 
   Game.ChatBubble {

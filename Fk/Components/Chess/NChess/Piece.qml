@@ -123,7 +123,7 @@ Game.BasicItem {
       var pos = root.mapToItem(parent.parent, mouse.x, mouse.y)
       root.x = pos.x - root.width / 2
       root.y = pos.y- root.height / 2
-      root.z = 2
+      root.z = 6
       root.startDragPiece(root.pieceId, dragger.caculatePos(root.x), dragger.caculatePos(root.y))
     }
     onReleased: function(mouse) {

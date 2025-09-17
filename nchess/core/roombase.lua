@@ -99,7 +99,6 @@ function RoomBase:serialize()
     table.insert(ex_pieces, { k, v.name, k > 0 and "white" or "black" })
   end
   o.extra_pieces = ex_pieces
-  p(ex_pieces)
   return o
 end
 

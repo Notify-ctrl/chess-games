@@ -1,5 +1,6 @@
 import QtQuick
 import QtQuick.Layouts
+import QtQuick.Shapes
 
 import Fk
 import Fk.Components.Common
@@ -58,13 +59,20 @@ W.PageBase {
     }
   ]
 
-  Image {
+  Rectangle {
     id: board
-    source: Cpp.path + "/packages/chess-games/image/nchess/board.svg"
+    color: "transparent"
     width: 496
     height: 496
     anchors.centerIn: parent
-    fillMode: Image.PreserveAspectFit
+
+    Image {
+      id: boardImage
+      source: Cpp.path + "/packages/chess-games/image/nchess/board.svg"
+      fillMode: Image.PreserveAspectFit
+      anchors.fill: parent
+      z: 0
+    }
 
     // 定义棋盘上的90个交叉点
     Repeater {
@@ -128,12 +136,60 @@ W.PageBase {
           visible: parent.lastMove
         }
 
-        Image {
-          source: Cpp.path + "/packages/chess-games/image/nchess/marker.svg"
+        Rectangle {
+          color: "transparent"
+          border.width: 5
+          border.color: '#8ce0df8f'
           visible: parent.hover
           anchors.fill: parent
         }
+
+        
       }
+    }
+
+    Repeater {
+      id: boardCircleRepeater
+      model: 64
+      
+      Rectangle{
+        id: circleRect
+        color: "transparent"
+        opacity: 0.7
+        width: 62; height: 62;
+        x: (index % 8) * 62
+        y: Math.floor(index / 8) * 62
+        z: 3
+        visible: false
+        
+        // Shape {
+        //   id: circleShape
+        //   width: parent.width
+        //   height: parent.height
+        //   scale: 0.25
+        //   anchors.centerIn: parent
+        //   antialiasing: true
+          
+        //   ShapePath {
+        //     strokeColor: "white"
+        //     strokeWidth: 20
+        //     fillColor: "transparent"
+        //     PathAngleArc {
+        //       centerX: circleShape.width / 2
+        //       centerY: circleShape.height / 2
+        //       radiusX: 88
+        //       radiusY: 88
+        //       startAngle: 0
+        //       sweepAngle: 360
+        //     }
+        //   }
+        // }
+
+        Image {
+          source: Cpp.path + "/packages/chess-games/image/nchess/ellipse.png"
+          anchors.fill: parent
+        }
+      }     
     }
   }
 
@@ -351,7 +407,6 @@ W.PageBase {
     piece.onEndDragPiece.connect(function(pieceId, xPos, yPos){
       clearAllHoverMark();
       let gridIdx = yPos * 8 + xPos;
-      boardGridRepeater.itemAt(gridIdx).hover = true
       const piece = pieces[pieceId]
       if (piece.validMove) {
         let luaPosId = (yPos + 1) * 10 + (xPos + 1)
@@ -361,6 +416,8 @@ W.PageBase {
         Lua.call("UpdateRequestUI", "NChess.PointItem", luaPosId, "click", {
           selected: true,
         } );
+      } else {
+        boardGridRepeater.itemAt(gridIdx).hover = true
       }
     }) 
     piece.onEnteredGrid.connect(function(pieceId, gridX, gridY){
@@ -368,10 +425,30 @@ W.PageBase {
       clearAllHoverMark();
       boardGridRepeater.itemAt(gridIdx).hover = true
       const piece = pieces[pieceId]
+      piece.allowedDrop = false
       if (gridPoints.itemAt(gridIdx).enabled) {
         piece.allowedDrop = true
       } else {
         piece.allowedDrop = false
+      }
+
+      let showCircle = false
+      let [trueX, trueY] = [gridX, gridY]
+      if (Lua.evaluate("Self.role") === "black") {
+        trueX = 7 - gridX;
+        trueY = 7 - gridY;
+      }
+      for (const id in pieces) {
+        if (id === pieceId) continue;
+        const p = pieces[id];
+        
+        if (p.xPos === trueX && p.yPos === trueY) {
+          showCircle = true;
+          break
+        }
+      }
+      if (showCircle && piece.allowedDrop) {
+        boardCircleRepeater.itemAt(gridIdx).visible = true
       }
     })
     return piece
@@ -380,6 +457,7 @@ W.PageBase {
   function clearAllHoverMark() {
     for (let id = 0; id < 63; id++) {
       boardGridRepeater.itemAt(id).hover = false
+      boardCircleRepeater.itemAt(id).visible = false
     }
   }
 
@@ -557,10 +635,25 @@ W.PageBase {
       winnerText.text = "白方胜利"
     } else if (data === "black") {
       winnerText.text = "黑方胜利"
+    } else if (data === "white+s") {
+      setSurrender("black")
+      winnerText.text = "白方胜利"
+    } else if (data === "black+s") {
+      setSurrender("white")
+      winnerText.text = "黑方胜利"
     } else {
       winnerText.text = "平局"
     }
+    Backend.playSound(`./packages/chess-games/audio/over`)
     gameOverRect.visible = true;
+  }
+
+  function setSurrender(role) { //这个是反着的
+    if (myPhoto.role === role) {
+      opponentPhoto.surrendered = true
+    } else {
+      myPhoto.surrendered = true
+    }
   }
 
   Component.onCompleted: {
