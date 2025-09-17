@@ -32,7 +32,7 @@ function RoomBase:movePieceTo(pieceId, fromX, fromY, x, y)
     local rook = self.board[yRook][xRook_o]
     self.board[yRook][xRook_o] = 0
     self.board[yRook][xRook] = rook
-    special_rule = { type = "promotion", data = {
+    special_rule = { type = "castling", data = {
       rookId = rook,
       fromX = xRook_o,
       fromY = yRook,

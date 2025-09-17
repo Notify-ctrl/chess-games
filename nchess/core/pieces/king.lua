@@ -21,24 +21,36 @@ function King:canMoveTo(board, fromX, fromY, x, y)
   local dx = x - fromX
   local dy = y - fromY
   local targetId = board[y][x]
-
   local myColor = self:getColor()
 
+  local beenChecked = false
+  for Y, arrX in ipairs(board) do
+    for X, id in ipairs(arrX) do
+      if id ~= Ch.wK and id ~= Ch.bK and id ~= 0 then
+        local p = Ch:getPieceById(id)
+        if p:getColor() ~= myColor and (p:canMoveTo(board, X, Y, fromX, fromY) or p:canMoveTo(board, X, Y, (fromX + x) // 2, (fromY + y) // 2)) then
+          beenChecked = true
+          break
+        end
+      end
+    end
+  end
+
   --王车易位
-  if not room:beenMoved(self.id) then
+  if not room:beenMoved(self.id) and not beenChecked then
     if myColor == "white" then
       local rook1, rook2 = Ch.wR1, Ch.wR2
       if y == 8 and x == 3 and not room:beenMoved(rook1) and board[8][2] == 0 and board[8][3] == 0 and board[8][4] == 0 then
-        return true, { "promotion", 3, 8 }
+        return true, { "castling", 3, 8 }
       elseif y == 8 and x == 7 and not room:beenMoved(rook2) and board[8][6] == 0 and board[8][7] == 0 then
-        return true, { "promotion", 7, 8 }
+        return true, { "castling", 7, 8 }
       end
     else
       local rook1, rook2 = Ch.bR1, Ch.bR2
       if y == 1 and x == 3 and not room:beenMoved(rook1) and board[1][2] == 0 and board[1][3] == 0 and board[1][4] == 0 then
-        return true, { "promotion", 3, 1 }
+        return true, { "castling", 3, 1 }
       elseif y == 1 and x == 7 and not room:beenMoved(rook2) and board[1][6] == 0 and board[1][7] == 0 then
-        return true, { "promotion", 7, 1 }
+        return true, { "castling", 7, 1 }
       end
     end
   end

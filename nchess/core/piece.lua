@@ -75,24 +75,6 @@ function Piece:willBeChecked(board, fromX, fromY, x, y)
   return false
 end
 
-function Piece:canCheck(board, pieceId, fromX, fromY)
-  local Ch = require "packages.chess-games.nchess"
-  local kingId = pieceId > 0 and Ch.bK or Ch.wK
-  local kingX, kingY
-  for _y, xArr in ipairs(board) do
-    for _x, _id in ipairs(xArr) do
-      if _id == kingId then
-        kingX = _x
-        kingY = _y
-        break
-      end
-    end
-    if kingX then break end
-  end
-  local yes_ =  Ch:getPieceById(pieceId):canMoveTo(board, fromX, fromY, kingX, kingY)
-  return yes_
-end
-
 -- board是否存在可以移动的点
 ---@param board integer[][]
 function Piece:canMove(board, fromX, fromY)

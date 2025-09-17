@@ -1,6 +1,6 @@
 import QtQuick
 import QtQuick.Layouts
-import QtQuick.Shapes
+import Qt5Compat.GraphicalEffects
 
 import Fk
 import Fk.Components.Common
@@ -66,14 +66,6 @@ W.PageBase {
     height: 496
     anchors.centerIn: parent
 
-    Image {
-      id: boardImage
-      source: Cpp.path + "/packages/chess-games/image/nchess/board.svg"
-      fillMode: Image.PreserveAspectFit
-      anchors.fill: parent
-      z: 0
-    }
-
     // 定义棋盘上的90个交叉点
     Repeater {
       id: gridPoints
@@ -87,15 +79,24 @@ W.PageBase {
         property int xPos: index % 8
         property int yPos: Math.floor(index / 8)
         property bool enabled: false
+        property bool beCircle: false
 
         Rectangle {
           width: 16
           height: 16
           radius: 8
           color: "black"
-          opacity: 0.5
+          opacity: 0.3
           anchors.centerIn: parent
-          visible: parent.enabled
+          visible: parent.enabled & (!parent.beCircle)
+        }
+
+        Image {
+          id: ellipseImg
+          source: `${Cpp.path}/packages/chess-games/image/nchess/ellipse.png`
+          anchors.fill: parent
+          opacity: 0.3
+          visible: parent.enabled & parent.beCircle
         }
 
 
@@ -113,6 +114,15 @@ W.PageBase {
         }
       }
     }
+    
+    //棋盘 轨迹 指向框 -（白|黑）
+    property var colorStyles: [
+      [ '#ebecd0', '#739552', '#f5f682', '#b9ca43', '#b2c25b', '#fcfcd3' ], 
+      [ '#ffffff', '#000000', '#636363', '#a7a7a7', '#777777', '#585858' ],
+      [ '#ebecd0', '#b68860', '#ca993e', '#df8f45', '#918261', '#92785a' ],
+      [ '#ebc7d2', '#b96c91', '#d47ae6', '#da558c', '#9c6393', '#cc91ae' ],
+    ]
+    property var colorStyle: colorStyles[0]
 
     //棋盘标记
     Repeater {
@@ -122,6 +132,7 @@ W.PageBase {
         property int xPos: index % 8
         property int yPos: Math.floor(index / 8)
         property bool lastMove: false
+        property bool justShow: false
         property bool hover: false
 
         color: "transparent"
@@ -130,66 +141,28 @@ W.PageBase {
         y: Math.floor(index / 8) * 62
 
         Rectangle {
-          color: `${((parent.xPos + parent.yPos) % 2 === 0) ? '#fdcd48' : '#fbd38123'}`
+          width: 62; height: 62;
+          color: `${((parent.xPos + parent.yPos) % 2 === 0) ? board.colorStyle[0] : board.colorStyle[1]}`
+          anchors.fill: parent
+        }
+
+        Rectangle {
+          color: `${((parent.xPos + parent.yPos) % 2 === 0) ? board.colorStyle[2] : board.colorStyle[3]}`
           opacity: 1
           anchors.fill: parent
-          visible: parent.lastMove
+          visible: parent.lastMove || parent.justShow
         }
 
         Rectangle {
           color: "transparent"
-          border.width: 5
-          border.color: '#8ce0df8f'
+          border.width: 3
+          border.color: `${((parent.xPos + parent.yPos) % 2 === 0) ? board.colorStyle[4] : board.colorStyle[5]}`
           visible: parent.hover
           anchors.fill: parent
         }
 
         
       }
-    }
-
-    Repeater {
-      id: boardCircleRepeater
-      model: 64
-      
-      Rectangle{
-        id: circleRect
-        color: "transparent"
-        opacity: 0.7
-        width: 62; height: 62;
-        x: (index % 8) * 62
-        y: Math.floor(index / 8) * 62
-        z: 3
-        visible: false
-        
-        // Shape {
-        //   id: circleShape
-        //   width: parent.width
-        //   height: parent.height
-        //   scale: 0.25
-        //   anchors.centerIn: parent
-        //   antialiasing: true
-          
-        //   ShapePath {
-        //     strokeColor: "white"
-        //     strokeWidth: 20
-        //     fillColor: "transparent"
-        //     PathAngleArc {
-        //       centerX: circleShape.width / 2
-        //       centerY: circleShape.height / 2
-        //       radiusX: 88
-        //       radiusY: 88
-        //       startAngle: 0
-        //       sweepAngle: 360
-        //     }
-        //   }
-        // }
-
-        Image {
-          source: Cpp.path + "/packages/chess-games/image/nchess/ellipse.png"
-          anchors.fill: parent
-        }
-      }     
     }
   }
 
@@ -357,6 +330,7 @@ W.PageBase {
         }
         const item = gridPoints.itemAt(gridIdx);
         item.enabled = false;
+        item.beCircle = false;
       }
     });
     uiUpdate["_new"]?.forEach(dat => {
@@ -364,27 +338,36 @@ W.PageBase {
         const id = dat.data.id
         const x = id % 10
         const y = Math.floor(id / 10)
+        let xPos = x - 1 
+        let yPos = y - 1
         let gridIdx = (y - 1) * 8 + (x - 1)
         if (Lua.evaluate("Self.role") === "black") {
           gridIdx = (8 - y) * 8 + (8 - x)
         }
         const item = gridPoints.itemAt(gridIdx);
         item.enabled = true;
+        for (const id in pieces) {
+          if (id === 0) continue 
+          let p = pieces[id]         
+          if (p.xPos === xPos && p.yPos === yPos && p.x > 0) {
+            item.beCircle = true;
+          }
+        }
       }
     });
   }
 
-  function initialPiece(id, x, y) {
+  function initialPiece(id, _x, _y) {
     const component = Qt.createComponent("../../Components/Chess/NChess/Piece.qml")
-    const [xAxis, yAxis] = convertPos(x, y);
+    const [xAxis, yAxis] = convertPos(_x, _y);
     const piece = component.createObject(board, {
       name: Lua.evaluate(`(function()
         local Ch = require "packages.chess-games.nchess"
         return Ch:getPieceById(${id}).name
       end)()`),
       pieceId: id,
-      xPos: x,
-      yPos: y,
+      xPos: _x,
+      yPos: _y,
       x: xAxis,
       y: yAxis,
       origX: xAxis,
@@ -397,19 +380,20 @@ W.PageBase {
     pieces[id] = piece;
 
     piece.onStartDragPiece.connect(function(pieceId, xPos, yPos){
-      clearAllHoverMark();
+      clearAllHoverMark(true);
       let gridIdx = yPos * 8 + xPos;
       boardGridRepeater.itemAt(gridIdx).hover = true
+      boardGridRepeater.itemAt(gridIdx).justShow = true
       const piece = pieces[pieceId]
       piece.selected = true
       selectPiece(piece)
     })
     piece.onEndDragPiece.connect(function(pieceId, xPos, yPos){
-      clearAllHoverMark();
       let gridIdx = yPos * 8 + xPos;
       const piece = pieces[pieceId]
       if (piece.validMove) {
-        let luaPosId = (yPos + 1) * 10 + (xPos + 1)
+        clearAllHoverMark(true);
+        let luaPosId = (yPos + 1) * 10 + (xPos + 1);
         if (Lua.evaluate("Self.role") === "black") {
           luaPosId = (8 - yPos) * 10 + (8 - xPos)
         }
@@ -417,6 +401,7 @@ W.PageBase {
           selected: true,
         } );
       } else {
+        clearAllHoverMark();
         boardGridRepeater.itemAt(gridIdx).hover = true
       }
     }) 
@@ -431,33 +416,16 @@ W.PageBase {
       } else {
         piece.allowedDrop = false
       }
-
-      let showCircle = false
-      let [trueX, trueY] = [gridX, gridY]
-      if (Lua.evaluate("Self.role") === "black") {
-        trueX = 7 - gridX;
-        trueY = 7 - gridY;
-      }
-      for (const id in pieces) {
-        if (id === pieceId) continue;
-        const p = pieces[id];
-        
-        if (p.xPos === trueX && p.yPos === trueY) {
-          showCircle = true;
-          break
-        }
-      }
-      if (showCircle && piece.allowedDrop) {
-        boardCircleRepeater.itemAt(gridIdx).visible = true
-      }
     })
     return piece
   }
 
-  function clearAllHoverMark() {
-    for (let id = 0; id < 63; id++) {
+  function clearAllHoverMark(cleanJustShow) {
+    for (let id = 0; id < 64; id++) {
       boardGridRepeater.itemAt(id).hover = false
-      boardCircleRepeater.itemAt(id).visible = false
+      if (cleanJustShow !== undefined) {
+        boardGridRepeater.itemAt(id).justShow = false
+      }
     }
   }
 

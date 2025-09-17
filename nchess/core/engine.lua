@@ -160,8 +160,8 @@ function Engine:translateMovement(pieceId, board, fromX, fromY, x, y, eatMark, m
   if move.type == "queening" then
     local p = self:getPieceById(board[y][x])
     _rule = _rule .. "升变-" .. p.whiteStr
-  elseif move.type == "promotion" then
-    _rule = _rule .. (math.abs(x - fromX) > 2 and "长易位" or "短易位")
+  elseif move.type == "castling" then
+    _rule = _rule .. (x == 3 and "长易位" or "短易位")
   elseif move.type == "take_passed" then
     _rule = _rule .. " X "
   end
@@ -182,7 +182,19 @@ function Engine:isChecking(board, color)
   for Y, arrX in ipairs(board) do
     for X, id in ipairs(arrX) do
       if (id > 0 and color == "white") or (id < 0 and color == "black") then
-        if Piece:canCheck(board, id, X, Y) then
+        local kingId = id > 0 and self.bK or self.wK
+        local kingX, kingY
+        for _y, xArr in ipairs(board) do
+          for _x, _id in ipairs(xArr) do
+            if _id == kingId then
+              kingX = _x
+              kingY = _y
+              break
+            end
+          end
+          if kingX then break end
+        end
+        if self:getPieceById(id):canMoveTo(board, X, Y, kingX, kingY) then
           return true
         end
       end
