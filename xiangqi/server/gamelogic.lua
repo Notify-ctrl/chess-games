@@ -113,6 +113,7 @@ function GameLogic:action()
   }
   local i = 1
   while true do
+    room:setBanner("RoundCount", i)
     self:turn(i)
     i = i + 1
   end

@@ -157,12 +157,12 @@ function Engine:translateMovement(pieceId, board, fromX, fromY, x, y, eatMark, m
   if eatMark then
     _rule = _rule .. " X "
   end
-  if move.type == "queening" then
+  if move.type == "promotion" then
     local p = self:getPieceById(board[y][x])
     _rule = _rule .. "升变-" .. p.whiteStr
-  elseif move.type == "promotion" then
+  elseif move.type == "castling" then
     _rule = _rule .. (math.abs(x - fromX) > 2 and "长易位" or "短易位")
-  elseif move.type == "take_passed" then
+  elseif move.type == "en_passant" then
     _rule = _rule .. " X "
   end
   local fromPos = self.AlphabetNumbers[fromX] .. self.ArabicNumbers[9 - fromY]

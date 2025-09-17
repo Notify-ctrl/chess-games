@@ -28,22 +28,26 @@ function King:canMoveTo(board, fromX, fromY, x, y)
   if not room:beenMoved(self.id) then
     if myColor == "white" then
       local rook1, rook2 = Ch.wR1, Ch.wR2
-      if y == 8 and x == 3 and not room:beenMoved(rook1) and board[8][2] == 0 and board[8][3] == 0 and board[8][4] == 0 then
-        return true, { "promotion", 3, 8 }
-      elseif y == 8 and x == 7 and not room:beenMoved(rook2) and board[8][6] == 0 and board[8][7] == 0 then
-        return true, { "promotion", 7, 8 }
+      if y == 8 and x == 3 and not room:beenMoved(rook1) and
+        board[8][2] == 0 and board[8][3] == 0 and board[8][4] == 0 then
+          return true, { "castling", x, y }
+      elseif y == 8 and x == 7 and not room:beenMoved(rook2) and
+        board[8][6] == 0 and board[8][7] == 0 then
+          return true, { "castling", x, y }
       end
     else
       local rook1, rook2 = Ch.bR1, Ch.bR2
-      if y == 1 and x == 3 and not room:beenMoved(rook1) and board[1][2] == 0 and board[1][3] == 0 and board[1][4] == 0 then
-        return true, { "promotion", 3, 1 }
-      elseif y == 1 and x == 7 and not room:beenMoved(rook2) and board[1][6] == 0 and board[1][7] == 0 then
-        return true, { "promotion", 7, 1 }
+      if y == 1 and x == 3 and not room:beenMoved(rook1) and
+        board[1][2] == 0 and board[1][3] == 0 and board[1][4] == 0 then
+          return true, { "castling", x, y }
+      elseif y == 1 and x == 7 and not room:beenMoved(rook2) and
+        board[1][6] == 0 and board[1][7] == 0 then
+          return true, { "castling", x, y }
       end
     end
   end
 
-  -- 必须上下左右走一步
+  -- 必须周围走一步
   if math.abs(dx) > 1 or math.abs(dy) > 1 then
     return false
   end

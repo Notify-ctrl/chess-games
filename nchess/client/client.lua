@@ -37,13 +37,13 @@ function Client:handleMovePieceTo(data)
   else
     self:playSound("play")
   end
-  
+
   if result.type then
-    if result.type == "promotion" then
+    if result.type == "castling" then
       local promotionData = result.data
       self:notifyUI("NChess.MovePieceTo", { pieceId, fromX, fromY, x, y })
       self:notifyUI("NChess.MovePieceTo", { promotionData.rookId, promotionData.fromX, promotionData.fromY, promotionData.x, promotionData.y })
-    elseif result.type == "take_passed" then
+    elseif result.type == "en_passant" then
       local passedData = result.data
       self:notifyUI("NChess.MovePieceTo", { pieceId, fromX, fromY, x, y })
       self:notifyUI("NChess.MovePieceOut", { passedData.pawnId, passedData.fromX, passedData.fromY })

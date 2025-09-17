@@ -24,6 +24,7 @@ end
 ---@param fromY integer
 ---@param x integer
 ---@param y integer
+---@return boolean, table|nil
 function Piece:canMoveTo(board, fromX, fromY, x, y)
   return false
 end
@@ -46,7 +47,7 @@ function Piece:willBeChecked(board, fromX, fromY, x, y)
   tmp[fromY][fromX] = 0
   tmp[y][x] = id
 
-  -- 找到己方帅的位置
+  -- 找到己方王的位置
   local kingId = (id > 0) and Ch.wK or Ch.bK
   local kingX, kingY
   for _y, xArr in ipairs(tmp) do
@@ -60,7 +61,7 @@ function Piece:willBeChecked(board, fromX, fromY, x, y)
     if kingX then break end
   end
 
-  -- 遍历敌方所有棋子，看能否攻击到帅
+  -- 遍历敌方所有棋子，看能否攻击到王
   for _y, xArr in ipairs(tmp) do
     for _x, _id in ipairs(xArr) do
       if _id * id < 0 then
@@ -89,7 +90,7 @@ function Piece:canCheck(board, pieceId, fromX, fromY)
     end
     if kingX then break end
   end
-  local yes_ =  Ch:getPieceById(pieceId):canMoveTo(board, fromX, fromY, kingX, kingY)
+  local yes_ = Ch:getPieceById(pieceId):canMoveTo(board, fromX, fromY, kingX, kingY)
   return yes_
 end
 

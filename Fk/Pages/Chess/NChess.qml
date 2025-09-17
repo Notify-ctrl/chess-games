@@ -555,7 +555,7 @@ W.PageBase {
     initialPiece(pid, -1, -1)
   }
 
-  function askForQueening(sender, data) {
+  function askForPromotion(sender, data) {
     roomScene.popupBox.sourceComponent = Qt.createComponent("../../Components/Chess/NChess/QueeningBox.qml");
     const pieceColor = data[0];
     const box = roomScene.popupBox.item;
@@ -663,7 +663,7 @@ W.PageBase {
     addCallback("NChess.MovePieceOut", movePieceOut);
     addCallback("NChess.UpdateNewPiece", preparePiece);
     addCallback("NChess.AddPieceTo", addPieceTo);
-    addCallback("NChess.AskForQueening", askForQueening);
+    addCallback("NChess.AskForPromotion", askForPromotion);
     addCallback("NChess.PlaySound", doPlaySound);
     addCallback("NChess.UpdateLastMove", updataLastMove);
 

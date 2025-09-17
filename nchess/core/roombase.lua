@@ -32,7 +32,7 @@ function RoomBase:movePieceTo(pieceId, fromX, fromY, x, y)
     local rook = self.board[yRook][xRook_o]
     self.board[yRook][xRook_o] = 0
     self.board[yRook][xRook] = rook
-    special_rule = { type = "promotion", data = {
+    special_rule = { type = "castling", data = {
       rookId = rook,
       fromX = xRook_o,
       fromY = yRook,
@@ -56,7 +56,7 @@ function RoomBase:movePieceTo(pieceId, fromX, fromY, x, y)
       local myColor = Ch:getPieceById(pieceId):getColor()
       if myColor ~= pawn:getColor() and pawn.name == "pawn" then
         self.board[fromY][x] = 0
-        special_rule = { type = "take_passed", data = {
+        special_rule = { type = "en_passant", data = {
           pawnId = pawnId,
           fromY = fromY,
           fromX = fromX

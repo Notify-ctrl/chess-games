@@ -15,7 +15,6 @@ function Room:initialize(_room)
 
   self.serverplayer_klass = ServerPlayer
   self.logic_klass = GameLogic
-  
 end
 
 function Room:movePieceTo(pieceId, fromX, fromY, x, y, ignore)
@@ -25,8 +24,8 @@ function Room:movePieceTo(pieceId, fromX, fromY, x, y, ignore)
     local myColor = pieceId > 0 and "white" or "black"
     if (myColor == "white" and y == 1) or (myColor == "black" and y == 8) then
       local player = self.players[1].role == myColor and self.players[1] or self.players[2]
-      self:askToQueening(player, pieceId, x, y)
-      rule.type = "queening"
+      self:askToPromote(player, pieceId, x, y)
+      rule.type = "promotion"
     end
   end
   if not self:beenMoved(pieceId) then
@@ -56,9 +55,9 @@ function Room:addPieceTo(pieceId, x, y)
   self:doBroadcastNotify("NChess.AddPieceTo", { pieceId, x, y })
 end
 
-function Room:askToQueening(player, pieceId, x, y)
+function Room:askToPromote(player, pieceId, x, y)
   local name
-  local command = "NChess.AskForQueening"
+  local command = "NChess.AskForPromotion"
   local req = Request:new(player, command)
   req:setData(player, { pieceId > 0 and "white" or "black" })
   local result = req:getResult(player)
@@ -67,10 +66,10 @@ function Room:askToQueening(player, pieceId, x, y)
   else
     name = result
   end
-  self:queening(pieceId, x, y, name)
+  self:promote(pieceId, x, y, name)
 end
 
-function Room:queening(pieceId, fromX, fromY, name)
+function Room:promote(pieceId, fromX, fromY, name)
   name = name or "queen"
   local myColor = Ch:getPieceById(pieceId):getColor()
   local piece = self:printPiece(name, myColor)
