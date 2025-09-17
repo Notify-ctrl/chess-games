@@ -129,11 +129,16 @@ W.PageBase {
       id: boardGridRepeater
       model: 64
       Rectangle {
+        id: broadGridStyle
         property int xPos: index % 8
         property int yPos: Math.floor(index / 8)
         property bool lastMove: false
         property bool justShow: false
         property bool hover: false
+        property string gridColor: ((xPos + yPos) % 2 === 0) ? "white" : "black"
+
+        property alias leftText: leftText
+        property alias bottomText: bottomText
 
         color: "transparent"
         width: 62; height: 62;
@@ -141,13 +146,15 @@ W.PageBase {
         y: Math.floor(index / 8) * 62
 
         Rectangle {
+          id: boardGrid
           width: 62; height: 62;
-          color: `${((parent.xPos + parent.yPos) % 2 === 0) ? board.colorStyle[0] : board.colorStyle[1]}`
+          color: `${gridColor == "white" ? board.colorStyle[0] : board.colorStyle[1]}`
           anchors.fill: parent
         }
 
         Rectangle {
-          color: `${((parent.xPos + parent.yPos) % 2 === 0) ? board.colorStyle[2] : board.colorStyle[3]}`
+          id: boardPath
+          color: `${gridColor == "white" ? board.colorStyle[2] : board.colorStyle[3]}`
           opacity: 1
           anchors.fill: parent
           visible: parent.lastMove || parent.justShow
@@ -156,12 +163,36 @@ W.PageBase {
         Rectangle {
           color: "transparent"
           border.width: 3
-          border.color: `${((parent.xPos + parent.yPos) % 2 === 0) ? board.colorStyle[4] : board.colorStyle[5]}`
+          border.color: `${gridColor == "white" ? board.colorStyle[4] : board.colorStyle[5]}`
           visible: parent.hover
           anchors.fill: parent
         }
 
-        
+        Text {
+          id: leftText
+          text: "0"
+          font.pixelSize: 10
+          font.bold: true
+          x: 3
+          y: 1
+          color: (parent.lastMove || parent.justShow)
+            ? ((broadGridStyle.gridColor == "white") ? board.colorStyle[3] : board.colorStyle[2])
+            : ((broadGridStyle.gridColor == "white") ? board.colorStyle[1] : board.colorStyle[0])
+          visible: (index % 8) === 0
+        }
+
+        Text {
+          id: bottomText
+          text: "0"
+          font.pixelSize: 12
+          font.bold: true
+          x: parent.width - 11
+          y: parent.height - 18
+          color: (parent.lastMove || parent.justShow)
+            ? ((broadGridStyle.gridColor == "white") ? board.colorStyle[3] : board.colorStyle[2])
+            : ((broadGridStyle.gridColor == "white") ? board.colorStyle[1] : board.colorStyle[0])
+          visible: index > 55
+        }
       }
     }
   }
@@ -444,6 +475,28 @@ W.PageBase {
 
         if (id === 0) continue;
         initialPiece(id, x, y)
+      }
+    }
+    const alphabetList = [
+      'a', 'b', 'c', 'd', 'e', 'f', 'g', 'h'
+    ];
+    const color = Lua.evaluate("Self.role")
+    for (let gid = 0; gid < 64; gid++) {
+      const rect = boardGridRepeater.itemAt(gid);
+      
+      if (gid % 8 === 0) {
+        if (color === "white") {
+          rect.leftText.text = `${8 - Math.floor(gid / 8)}`
+        } else {
+          rect.leftText.text = `${Math.floor(gid / 8) + 1}`
+        }
+      }
+      if (gid > 55) {
+        if (color === "white") {
+          rect.bottomText.text = alphabetList[gid - 56]
+        } else {
+          rect.bottomText.text = alphabetList[63 - gid]
+        }
       }
     }
   }

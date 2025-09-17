@@ -41,7 +41,7 @@ Game.BasicItem {
     id: img
     source: `${Cpp.path}/packages/chess-games/image/nchess/${pieceId < 0 ? "black" : "white"}_${name}.svg`
     sourceSize: Qt.size(200, 200)
-    width: 67; height: 67
+    width: 64; height: 64
     anchors.centerIn: parent
     // visible: false
   }
