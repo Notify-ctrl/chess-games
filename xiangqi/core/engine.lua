@@ -189,4 +189,28 @@ function Engine:translateMovement(pieceId, board, fromX, fromY, x, y)
   return pieceName .. fromLine .. direction .. target
 end
 
+function Engine:isChecking(board, color)
+  for Y, arrX in ipairs(board) do
+    for X, id in ipairs(arrX) do
+      if (id > 0 and color == "red") or (id < 0 and color == "black") then
+        local kingId = id > 0 and self.bK or self.rK
+        local kingX, kingY
+        for _y, xArr in ipairs(board) do
+          for _x, _id in ipairs(xArr) do
+            if _id == kingId then
+              kingX = _x
+              kingY = _y
+              break
+            end
+          end
+          if kingX then break end
+        end
+        if self:getPieceById(id):canMoveTo(board, X, Y, kingX, kingY) then
+          return true
+        end
+      end
+    end
+  end
+end
+
 return Engine

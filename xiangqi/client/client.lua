@@ -2,6 +2,7 @@ local RoomBase = require 'packages.chess-games.xiangqi.core.roombase'
 
 ---@class Xiangqi.Client: Xiangqi.RoomBase, ClientBase
 local Client = RoomBase:subclass("Xiangqi.Client")
+local Xq = require "packages.chess-games.xiangqi"
 
 Client:include(Fk.Base.ClientBase)
 
@@ -25,6 +26,11 @@ end
 function Client:handleMovePieceTo(data)
   local pieceId, fromX, fromY, x, y = data[1], data[2], data[3], data[4], data[5]
   self:movePieceTo(pieceId, fromX, fromY, x, y)
+  if Xq:isChecking(self.board, Self.role) then
+    self:notifyUI("Xiangqi.PlaySound", "check")
+  else
+    self:notifyUI("Xiangqi.PlaySound", "play")
+  end
 end
 
 function Client:playChess(data)

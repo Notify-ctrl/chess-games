@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg id="_图层_2" data-name="图层 2" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 53.33 53.33">
+  <defs>
+    <style>
+      .cls-1 {
+        fill: #5500ce;
+        fill-rule: evenodd;
+        stroke: #000;
+        stroke-miterlimit: 15.12;
+        stroke-width: .94px;
+      }
+    </style>
+  </defs>
+  <g id="_图层_1-2" data-name="图层 1">
+    <g>
+      <path class="cls-1" d="M.47,52.86h17.31l.09-5.54H5.55v-12.14H.47v17.68Z"/>
+      <path class="cls-1" d="M52.86,52.86h-17.31l-.09-5.54h12.32v-12.14h5.08v17.68Z"/>
+      <path class="cls-1" d="M.47.47v17.31l5.54.09V5.55h12.14V.47H.47Z"/>
+      <path class="cls-1" d="M52.86.47v17.31l-5.54.09V5.55h-12.14V.47h17.68Z"/>
+    </g>
+  </g>
+</svg>

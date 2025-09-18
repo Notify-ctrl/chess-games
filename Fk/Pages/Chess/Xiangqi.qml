@@ -44,6 +44,28 @@ W.PageBase {
     anchors.centerIn: parent
     fillMode: Image.PreserveAspectFit
 
+    Repeater {
+      id: boradGridMarksRepeater
+      model: 90
+      Rectangle {
+        color: "transparent"
+        width: 50; height: 50; //radius: 100; // 20, 15; 10, 20
+        x: (index % 9) * 50
+        y: Math.floor(index / 9) * 50
+        property int xPos: index % 9
+        property int yPos: Math.floor(index / 9)
+        property bool showMark: false 
+
+        Image {
+          id: trackMark
+          source: Cpp.path + "/packages/chess-games/image/xiangqi/track_marker.svg"
+          visible: parent.showMark
+          anchors.fill: parent
+        }
+
+      }
+    }
+
     // 定义棋盘上的90个交叉点
     Repeater {
       id: gridPoints
@@ -277,6 +299,7 @@ W.PageBase {
         piece.selectable = false;
         piece.clicked.connect(selectPiece);
         pieces[id] = piece;
+        piece.goBackDuration = 200;
       }
     }
   }
@@ -310,11 +333,30 @@ W.PageBase {
       }
     }
 
+    const _fromX = piece.xPos
+    const _fromY = piece.yPos
+
     piece.xPos = x - 1;
     piece.yPos = y - 1;
     piece.origX = xAxis;
     piece.origY = yAxis;
+    piece.selected = false;
     piece.goBack(true);
+    updatePieceTraker(_fromX, _fromY, x - 1, y - 1)
+  }
+
+  function updatePieceTraker(fromX, fromY, toX, toY) {
+    for (let id = 0; id < 90; id++) {
+      boradGridMarksRepeater.itemAt(id).showMark = false;
+    }
+    let fromId = fromY * 9 + fromX;
+    let toId = toY * 9 + toX;
+    if (Lua.evaluate("Self.role") === "black") {
+      fromId = 89 - fromId
+      toId = 89 - toId
+    }
+    boradGridMarksRepeater.itemAt(fromId).showMark = true
+    boradGridMarksRepeater.itemAt(toId).showMark = true
   }
 
   function moveFocus(sender, data) {
@@ -356,12 +398,19 @@ W.PageBase {
   function gameOver(sender, data) {
     winnerText.text = data === "red" ? "红方胜利" : "黑方胜利";
     gameOverRect.visible = true;
+    Backend.playSound(`./packages/chess-games/audio/over`);
+  }
+
+  function doPlaySound(sender, data) {
+    const type = data
+    Backend.playSound(`./packages/chess-games/audio/${data}`);
   }
 
   Component.onCompleted: {
     addCallback("Xiangqi.SyncBoard", syncBoard);
     addCallback("Xiangqi.PlayChess", playChess);
     addCallback("Xiangqi.MovePieceTo", movePieceTo);
+    addCallback("Xiangqi.PlaySound", doPlaySound);
 
     addCallback(Command.UpdateRequestUI, applyChange);
     addCallback(Command.MoveFocus, moveFocus);
