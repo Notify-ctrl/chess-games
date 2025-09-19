@@ -10,7 +10,7 @@ Rectangle {
   color: "#AAFFFFFF"
   width: 200
   height: 200
-  radius: 16
+  radius: 6
 
   property int playerid: 0
   property string avatar: ""

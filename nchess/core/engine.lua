@@ -96,6 +96,26 @@ do -- Please give me a piece of pie.
     [Engine.bP8] = {x=8, y=2},
   }
 
+  Engine.piecePENCodeList = {
+    ["white"] = {
+      ["rook"] = "R",
+      ["knight"] = "N",
+      ["bishop"] = "B",
+      ["queen"] = "Q",
+      ["king"] = "K",
+      ["pawn"] = "P",
+    },
+
+    ["black"] = {
+      ["rook"] = "r",
+      ["knight"] = "n",
+      ["bishop"] = "b",
+      ["queen"] = "q",
+      ["king"] = "k",
+      ["pawn"] = "p",
+    },
+  }
+
   Engine.ChineseNumbers = {"一", "二", "三", "四", "五", "六", "七", "八"}
   Engine.ArabicNumbers = {"１", "２", "３", "４", "５", "６", "７", "８"}
   Engine.AlphabetNumbers = {"a", "b", "c", "d", "e", "f", "g", "h"}
@@ -162,7 +182,7 @@ function Engine:translateMovement(pieceId, board, fromX, fromY, x, y, eatMark, m
     _rule = _rule .. "升变-" .. p.whiteStr
   elseif move.type == "castling" then
     _rule = _rule .. (x == 3 and "长易位" or "短易位")
-  elseif move.type == "take_passed" then
+  elseif move.type == "en_passant" then
     _rule = _rule .. " X "
   end
   local fromPos = self.AlphabetNumbers[fromX] .. self.ArabicNumbers[9 - fromY]

@@ -59,7 +59,18 @@ Fk:loadTranslationTable {
   ["nchess_black"] = "<font color='black'><b>黑方</b></font>",
   ["#NChessOver"] = "-----------------<br>对局结束，%arg（%arg2）获胜，共进行 %arg3 个回合",
   ["NChessTurnStart"] = "<br>回合 %arg --------------",
-  ["#NChessForceDraw"] = "-----------------<br>对局结束，【平局】 %arg（%arg2）逼和"
+  ["#NChessForceDraw"] = "-----------------<br>对局结束，【平局】 %arg（%arg2）逼和",
+  ["NChessRequestArmistice"] = "%arg（%arg2）提议和棋",
+  ["NChessAgreeArmistice"] = "%arg（%arg2）同意和棋，双方议和平局",
+  ["NChessRefuseArmistice"] = "%arg（%arg2）拒绝和棋，双方继续",
+
+  ["armistice"] = "提议和棋",
+  ["Have proposed a draw"] = "已提出和棋，对方执棋时将回应",
+  ["You can't proposed a seceond draw"] = "你不能再提出和棋了",
+  ["Have copied PEN code"] = "已复制PEN代码到剪贴板",
+  ["The opponent proposed a draw"] = "对方提出和棋",
+  ["Agree"] = "同意",
+  ["Refuse"] = "拒绝",
 }
 
 return Ch

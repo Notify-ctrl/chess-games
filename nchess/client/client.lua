@@ -51,6 +51,7 @@ function Client:handleMovePieceTo(data)
   else
     self:notifyUI("NChess.MovePieceTo", { pieceId, fromX, fromY, x, y })
   end
+  self:notifyUI("NChess.UpdatePEN", self.getPENCode(self))
   self:updateLastMove(Self.role, fromX, fromY, x, y)
 end
 
