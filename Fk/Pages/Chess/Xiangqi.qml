@@ -18,6 +18,9 @@ W.PageBase {
   property bool inMyTurn: false
   property var selectedPiece: null
   property var pieces: ({})
+  property bool proposedDraw: false
+
+  property alias popupBox: popupBox
 
   states: [
     State { name: "notactive" },
@@ -124,6 +127,122 @@ W.PageBase {
     anchors.rightMargin: 12
   }
 
+  Rectangle {
+    id: buttonArea
+    width: 40
+    height: 132
+    color: "transparent"
+    anchors.bottom: board.bottom
+    anchors.right: board.left
+    anchors.rightMargin: 12
+
+    Rectangle {
+      id: surrenderButton
+      width: 40
+      height: 40
+      radius: 4
+      color: '#ebeef0'
+      anchors.top: parent.top   
+
+      Image {
+        source: `${Cpp.path}/packages/chess-games/image/nchess/surrender.png`
+        sourceSize: Qt.size(40, 40)
+        anchors.fill: parent
+      }  
+
+      MouseArea {
+        anchors.fill: parent
+        onPressed: {
+          const surrenderCheck = Lua.call('CheckSurrenderAvailable')
+          surrenderDialog.informativeText = surrenderCheck
+          .map(str => `${str.text}（${str.passed ? '✓' : '✗'}）`)
+          .join('<br>');
+          surrenderDialog.open();
+        }
+      } 
+
+      MessageDialog {
+        id: surrenderDialog
+        title: Lua.tr("Surrender")
+        informativeText: ''
+        buttons: MessageDialog.Ok | MessageDialog.Cancel
+        onButtonClicked: function (button, role) {
+          switch (button) {
+            case MessageDialog.Ok: {
+              const surrenderCheck =
+              Lua.call('CheckSurrenderAvailable');
+              if (surrenderCheck.length &&
+              !surrenderCheck.find(check => !check.passed)) {
+                roomScene.deActivate()
+                Cpp.notifyServer("PushRequest", [
+                  "surrender", true
+                ].join(","));
+              }
+              surrenderDialog.close();
+              break;
+            }
+            case MessageDialog.Cancel: {
+              surrenderDialog.close();
+            }
+          }
+        }
+      }
+    }
+
+    Rectangle {
+      id: armisticeButton
+      width: 40
+      height: 40
+      radius: 4
+      color: '#ebeef0'
+      anchors.top: surrenderButton.bottom
+      anchors.topMargin: 6
+
+      Image {
+        source: `${Cpp.path}/packages/chess-games/image/nchess/armistice.png`
+        sourceSize: Qt.size(40, 40)
+        anchors.fill: parent
+      }
+
+      MouseArea {
+        anchors.fill: parent
+        onPressed: {
+          armisticeDialog.informativeText = `当前正在执棋： ${myPhoto.thinking === true ? "✓" : "✗"}<br>对局回合数大于20： ${Lua.evaluate("ClientInstance.banners['RoundCount']") > 20 ? "✓" : "✗"}`
+          armisticeDialog.open();
+        }
+      }
+
+      MessageDialog {
+        id: armisticeDialog
+        title: Lua.tr("armistice")
+        informativeText: '提和'
+        buttons: MessageDialog.Ok | MessageDialog.Cancel
+        onButtonClicked: function (button, role) {
+          switch (button) {
+            case MessageDialog.Ok: {
+              if (myPhoto.thinking === true && Lua.evaluate("ClientInstance.banners['RoundCount']") > 2) {
+                if (!roomScene.proposedDraw) {
+                  Cpp.notifyServer("PushRequest", [
+                    "armistice", Lua.evaluate(`Self.role`)
+                  ].join(","));
+                  App.showToast(Lua.tr("Have proposed a draw"))
+                } else {
+                  App.showToast(Lua.tr("You can't proposed a second draw"))
+                }
+              }
+              roomScene.proposedDraw = true;
+              armisticeDialog.close();
+              break;
+            }
+            case MessageDialog.Cancel: {
+              armisticeDialog.close();
+            }
+          }
+        }
+      }
+    }
+  }
+
   GlowText {
     visible: Config.observing && !Config.replaying
     anchors.right: board.left
@@ -201,6 +320,31 @@ W.PageBase {
           Mediator.notify(this, Command.IWantToBookmarkRecord);
         }
       }
+    }
+  }
+
+  Loader {
+    id: popupBox
+    z: 999
+    onSourceChanged: {
+      if (item === null)
+        return;
+      item.finished.connect(() => {
+        sourceComponent = undefined;
+      });
+      item.widthChanged.connect(() => {
+        popupBox.moveToCenter();
+      });
+      item.heightChanged.connect(() => {
+        popupBox.moveToCenter();
+      });
+      moveToCenter();
+    }
+    onSourceComponentChanged: sourceChanged();
+
+    function moveToCenter() {
+      item.x = Math.round((roomScene.width - item.width) / 2);
+      item.y = Math.round(roomScene.height * 0.2 - item.height / 2);
     }
   }
 
@@ -313,6 +457,9 @@ W.PageBase {
       pieces[id].selectable = false;
     }
     myPhoto.thinking = false;
+    if (popupBox.item != null) {
+      popupBox.item.close();
+    }
 
     Lua.call("FinishRequestUI");
   }
@@ -396,7 +543,7 @@ W.PageBase {
   }
 
   function gameOver(sender, data) {
-    winnerText.text = data === "red" ? "红方胜利" : "黑方胜利";
+    winnerText.text = data === "red" ? "红方胜利" : (data === "black" ?"黑方胜利" : "和棋");
     gameOverRect.visible = true;
     Backend.playSound(`./packages/chess-games/audio/over`);
   }
@@ -406,11 +553,21 @@ W.PageBase {
     Backend.playSound(`./packages/chess-games/audio/${data}`);
   }
 
+  function askToArmistice(sender, data) {
+    roomScene.popupBox.sourceComponent = Qt.createComponent("../../Components/Chess/NChess/AskToArmisticeBox.qml");
+    const box = roomScene.popupBox.item;
+    box.accepted.connect(() => {
+      ClientInstance.replyToServer("", box.result);
+    })
+    roomScene.state = "active";
+  }
+
   Component.onCompleted: {
     addCallback("Xiangqi.SyncBoard", syncBoard);
     addCallback("Xiangqi.PlayChess", playChess);
     addCallback("Xiangqi.MovePieceTo", movePieceTo);
     addCallback("Xiangqi.PlaySound", doPlaySound);
+    addCallback("Xiangqi.AskToArmistice", askToArmistice);
 
     addCallback(Command.UpdateRequestUI, applyChange);
     addCallback(Command.MoveFocus, moveFocus);

@@ -38,6 +38,9 @@ function GameLogic:turn(count)
     local color = player.role
     local board = room.board
 
+    --先处理和棋请求
+    room:askToArmistice(player)
+
     local movable = {} ---@type [integer, integer, integer][]
     for y, arr in ipairs(board) do
       for x, id in ipairs(arr) do
