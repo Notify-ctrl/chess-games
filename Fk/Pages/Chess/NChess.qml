@@ -307,7 +307,7 @@ W.PageBase {
       MouseArea {
         anchors.fill: parent
         onPressed: {
-          armisticeDialog.informativeText = `当前正在执棋： ${myPhoto.thinking === true ? "√" : "×"}<br>对局回合数大于20： ${roomScene.roundCount > 20 ? "√" : "×"}`
+          armisticeDialog.informativeText = `当前正在执棋： ${myPhoto.thinking === true ? "✓" : "✗"}<br>对局回合数大于20： ${roomScene.roundCount > 20 ? "✓" : "✗"}<br>之前没有提出过和棋： ${!roomScene.proposedDraw ? "✓" : "✗"}`
           armisticeDialog.open();
         }
       }
@@ -321,16 +321,16 @@ W.PageBase {
           switch (button) {
             case MessageDialog.Ok: {
               if (myPhoto.thinking === true && roomScene.roundCount > 20) {
-                if (!roomScene.proposedDraw) {
-                  Cpp.notifyServer("PushRequest", [
-                    "armistice", Lua.evaluate(`Self.role`)
-                  ].join(","));
-                  App.showToast(Lua.tr("Have proposed a draw"))
-                } else {
-                  App.showToast(Lua.tr("You can't proposed a seceond draw"))
-                }
+                //if (!roomScene.proposedDraw) {
+                Cpp.notifyServer("PushRequest", [
+                  "armistice", Lua.evaluate(`Self.role`)
+                ].join(","));
+                App.showToast(Lua.tr("Have proposed a draw"))
+                //} else {
+                //  App.showToast(Lua.tr("You can't proposed a second draw"))
+                //}
               }
-              roomScene.proposedDraw = true
+              roomScene.proposedDraw = true;
               surrenderDialog.close();
               break;
             }

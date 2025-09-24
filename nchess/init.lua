@@ -66,7 +66,7 @@ Fk:loadTranslationTable {
 
   ["armistice"] = "提议和棋",
   ["Have proposed a draw"] = "已提出和棋，对方执棋时将回应",
-  ["You can't proposed a seceond draw"] = "你不能再提出和棋了",
+  ["You can't proposed a second draw"] = "你不能再提出和棋了",
   ["Have copied PEN code"] = "已复制PEN代码到剪贴板",
   ["The opponent proposed a draw"] = "对方提出和棋",
   ["Agree"] = "同意",

@@ -183,7 +183,7 @@ function Engine:translateMovement(pieceId, board, fromX, fromY, x, y, eatMark, m
   elseif move.type == "castling" then
     _rule = _rule .. (x == 3 and "长易位" or "短易位")
   elseif move.type == "en_passant" then
-    _rule = _rule .. " X "
+    _rule = _rule .. " e.p. "
   end
   local fromPos = self.AlphabetNumbers[fromX] .. self.ArabicNumbers[9 - fromY]
   local toPos = self.AlphabetNumbers[x] .. self.ArabicNumbers[9 - y]

@@ -88,11 +88,7 @@ function ReqPlayChess:updateMovablePoints()
     for x = 1, 8 do
       local id = y * 10 + x
       local can_move, special_move = piece:canMoveTo(board, fromX, fromY, x, y)
-      if can_move and not piece:willBeChecked(board, fromX, fromY, x, y) and
-        (not special_move or -- 不是王车易位
-          (not piece:willBeChecked(board, fromX, fromY, fromX, fromY) and -- 检查1.没有被将军; 2.王的易位路上没有被攻击
-          not piece:willBeChecked(board, fromX, fromY, (5 + x) / 2, fromY))
-        ) then
+      if can_move and not piece:willBeChecked(board, fromX, fromY, x, y) then
         table.insert(self.movable_points, id)
         local point = PointItem:new(scene, id)
         scene:addItem(point)

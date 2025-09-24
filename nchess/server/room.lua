@@ -43,7 +43,7 @@ function Room:askToArmistice(current)
         arg2 = current.role == "white" and "nchess_white" or "nchess_black",
         toast = true
       }
-      self:gameOver("white+black")
+      self:gameOver("")
     else
       self:sendLog{
         type = "NChessRefuseArmistice",
